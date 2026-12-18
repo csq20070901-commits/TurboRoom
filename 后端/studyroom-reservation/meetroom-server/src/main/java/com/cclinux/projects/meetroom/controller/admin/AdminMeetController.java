@@ -24,6 +24,7 @@ import java.util.Map;
 
 @RestController("MeetRoomAdminMeetController")
 public class AdminMeetController extends BaseMyAdminController {
+    @Resource private com.cclinux.projects.meetroom.service.cust.BookingEngine bookingEngine;
 
     @Resource(name = "MeetRoomAdminMeetService")
     private AdminMeetService adminMeetService;
@@ -94,7 +95,7 @@ public class AdminMeetController extends BaseMyAdminController {
     }
 
     @RequestMapping(value = "/admin/meet/join/check")
-    public ApiResult checkinMeetJoin(@RequestBody Map<String, Object> input) {
+    public ApiResult checkinMeetJoin(@RequestBody Map<String, Object> input, @org.springframework.web.bind.annotation.RequestAttribute long adminId) {
 
         // 数据校验
         // 数据校验
@@ -107,7 +108,7 @@ public class AdminMeetController extends BaseMyAdminController {
         // 业务
         long meetId = MapUtil.getLong(input, "meetJoinId");
         int flag = MapUtil.getInt(input, "flag");
-        adminMeetService.checkinMeetJoin(meetId, flag);
+        bookingEngine.checkin(meetId, flag, "admin:"+adminId);
 
         return ApiResult.success();
     }
@@ -336,7 +337,7 @@ public class AdminMeetController extends BaseMyAdminController {
     }
 
     @RequestMapping(value = "/admin/meet/join/scan")
-    public ApiResult scanMeetJoin(@RequestBody Map<String, Object> input) {
+    public ApiResult scanMeetJoin(@RequestBody Map<String, Object> input, @org.springframework.web.bind.annotation.RequestAttribute long adminId) {
 
         // 数据校验
         String[] RULES = {
@@ -348,8 +349,14 @@ public class AdminMeetController extends BaseMyAdminController {
         // 业务
         long meetId = MapUtil.getLong(input, "meetId");
         String code = MapUtil.getStr(input, "code");
-        adminMeetService.scanMeetJoin(meetId, code);
+        bookingEngine.scan(meetId, code, adminId);
 
+        return ApiResult.success();
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/admin/meet/join/cancel")
+    public ApiResult cancel(@RequestBody Map<String,Object> input, @org.springframework.web.bind.annotation.RequestAttribute long adminId) {
+        bookingEngine.cancelAsAdmin(MapUtil.getLong(input,"id",0L),adminId);
         return ApiResult.success();
     }
 

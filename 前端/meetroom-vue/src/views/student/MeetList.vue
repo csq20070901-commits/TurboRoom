@@ -100,6 +100,12 @@
     </form>
 
     <AppSkeleton v-if="loading" />
+    <section v-else-if="error" class="panel" role="alert">
+      <h2>场地加载失败</h2>
+      <p>{{ error }}</p>
+      <p class="muted">筛选条件已保留，可以重新加载。</p>
+      <button type="button" @click="loadData">重新加载场地</button>
+    </section>
     <template v-else>
       <div class="grid">
         <AppCard v-for="item in list" :key="item.meetId" :item="item" type="meet" />
@@ -130,6 +136,8 @@ const route = useRoute()
 const router = useRouter()
 
 const loading = ref(true)
+const error = ref('')
+let loadVersion = 0
 const list = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -162,7 +170,9 @@ function readQuery() {
 }
 
 async function loadData() {
+  const version = ++loadVersion
   loading.value = true
+  error.value = ''
   try {
     const r = await api('/meet/list', {
       page: page.value,
@@ -170,10 +180,11 @@ async function loadData() {
       isTotal: true,
       ...filters.value
     })
+    if (version !== loadVersion) return
     list.value = r.list || []
     total.value = Number(r.total) || 0
-  } catch { list.value = []; total.value = 0 }
-  finally { loading.value = false }
+  } catch (e) { if (version === loadVersion) error.value = e.message }
+  finally { if (version === loadVersion) loading.value = false }
 }
 
 function selectCategory(name) {

@@ -1,5 +1,7 @@
 <template>
-  <div v-if="data">
+  <p v-if="loading" class="panel" role="status">正在加载预约凭证…</p>
+  <section v-else-if="loadError" class="panel" role="alert"><h1>预约凭证加载失败</h1><p>{{ loadError }}</p><button type="button" @click="loadDetail">重新加载凭证</button> <router-link to="/bookings">返回我的预约</router-link></section>
+  <div v-else-if="data">
     <div class="eyebrow">CAMPUS STUDY / TURBOROOM</div>
     <h1>预约凭证</h1>
     <p class="muted">{{ title }}</p>
@@ -8,12 +10,15 @@
       <h2>{{ title }}</h2>
       <p>{{ data.meetJoinDay }} / {{ data.meetJoinTime }}</p>
       <span class="chip">{{ statusText(data) }}</span>
+      <p v-if="data.seatNo">座位：{{ data.seatNo }} 号</p>
 
       <template v-if="active && data.meetJoinCode">
         <canvas ref="qrCanvas" class="qr" width="280" height="280"></canvas>
-        <p>核销码：<strong>{{ data.meetJoinCode }}</strong></p>
+        <p>动态签到码有效期 60 秒，仅向现场管理员出示。</p>
+        <button type="button" @click="refreshQr">刷新签到码</button>
+        <p v-if="qrError" role="status">{{ qrError }}</p>
       </template>
-      <p v-else class="notice">此预约已取消，凭证不可使用。</p>
+      <p v-else class="notice">此预约当前状态不可签到。</p>
 
       <p v-for="f in forms" :key="f.mark">
         {{ f.title }}：<strong>{{ f.val }}</strong>
@@ -31,7 +36,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api/request'
 import { useToast } from '../../composables/useToast'
@@ -42,10 +47,22 @@ const router = useRouter()
 const { toast } = useToast()
 
 const data = ref(null)
+const loading = ref(true), loadError = ref('')
 const cancelling = ref(false)
-const qrCanvas = ref(null)
+const qrCanvas = ref(null), qrError = ref('')
+let refreshTimer
+async function refreshQr() {
+  if (!active.value) return
+  try {
+    const qr = await api('/meet/checkin/token', { id: route.query.id })
+    const { drawQrCode } = await import('../../composables/useQrCode.js')
+    if (qrCanvas.value) drawQrCode(qrCanvas.value, 'meet=' + qr.token, { size: 280 })
+    qrError.value = ''
+  } catch(e) { qrError.value = e.message }
+}
+onUnmounted(() => clearInterval(refreshTimer))
 
-const active = computed(() => data.value && Number(data.value.meetJoinStatus) !== 0)
+const active = computed(() => data.value && Number(data.value.meetJoinStatus) === 1 && Number(data.value.meetJoinIsCheck) !== 1)
 const title = computed(() => data.value?.meetTitle || data.value?.meetJoinMeetTitle || data.value?.meet?.meetTitle || '自习预约')
 const forms = computed(() => data.value ? parseJson(data.value.meetJoinForms, []) : [])
 
@@ -64,16 +81,20 @@ async function handleCancel() {
 
 function handlePrint() { window.print() }
 
-onMounted(async () => {
+async function loadDetail() {
+  clearInterval(refreshTimer)
+  loading.value = true
+  loadError.value = ''
   try {
     data.value = await api('/meet/my/join/detail', { meetJoinId: route.query.id })
-    if (data.value?.meetJoinCode && active.value) {
-      await import('../../composables/useQrCode.js').then(m => {
-        if (qrCanvas.value) {
-          m.drawQrCode(qrCanvas.value, 'meet=' + data.value.meetJoinCode, { size: 280 })
-        }
-      })
+    loading.value = false
+    await nextTick()
+    if (active.value) {
+      await refreshQr()
+      refreshTimer = setInterval(refreshQr, 45000)
     }
-  } catch {}
-})
+  } catch (e) { loadError.value = e.message }
+  finally { loading.value = false }
+}
+onMounted(loadDetail)
 </script>

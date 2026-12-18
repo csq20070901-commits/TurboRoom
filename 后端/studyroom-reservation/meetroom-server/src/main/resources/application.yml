@@ -3,7 +3,7 @@ server:
   tomcat:
     uri-encoding: UTF-8
   port: 8888
-  context-path: /meetroom
+  context-path: /
   error:
     whitelabel:
       enabled: false
@@ -24,8 +24,8 @@ spring:
     default-property-inclusion: always
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 5MB
+      max-file-size: 100MB
+      max-request-size: 100MB
       enabled: true
   # 指定静态资源的路径
   mvc:
@@ -36,32 +36,50 @@ spring:
       static-locations: classpath:/static/,file:${upload.path}
 
 #服务器地址 不带斜杠结尾
-serverUrl: http://localhost:8888
+serverUrl: ${SERVER_URL:http://localhost:8888}
 
 isDemo: false
 
 # jwt配置
 jwt:
-  # 加密秘钥（由环境变量注入，勿硬编码）
-  secret: ${JWT_SECRET:}
+  # 加密秘钥
+  secret: ${JWT_SECRET}
   # token有效时长 单位秒 7天604800
   adminExpire: 86400
   custExpire: 604800
   workExpire: 604800
 
 
-# AI 助手配置（密钥由环境变量注入，勿硬编码）
+# AI 助手配置
 ai:
-  enabled: ${AI_ENABLED:false}
+  enabled: true
   api-key: ${AI_API_KEY:}
-  base-url: ${AI_BASE_URL:https://maas.qianwenaiapi.com/compatible-mode/v1}
-  model: ${AI_MODEL:qwen-plus}
+  base-url: "https://maas.qianwenaiapi.com/compatible-mode/v1"
+  model: "qwen-plus"
 
 
 # 文件上传
 upload:
-  path: c:\file
+  path: ${UPLOAD_PATH:c:/file}
   # 文件服务器的图片子目录 （斜杠结尾）
   server: ${serverUrl}/pic
 
 
+
+---
+spring:
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 1
+    locations: classpath:db/migration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+booking:
+  scheduler-enabled: ${BOOKING_SCHEDULER_ENABLED:true}
+  checkin-grace-minutes: ${BOOKING_CHECKIN_GRACE_MINUTES:15}

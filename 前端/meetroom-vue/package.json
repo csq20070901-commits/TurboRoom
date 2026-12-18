@@ -4,18 +4,25 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-vision.mjs",
+    "prebuild": "node scripts/prepare-vision.mjs",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:ai": "playwright test"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.32",
+    "dompurify": "^3.4.17",
     "gsap": "^3.15.0",
+    "marked": "^15.0.12",
     "motion-v": "^2.8.0",
     "pinia": "^2.1.0",
     "vue": "^3.4.0",
     "vue-router": "^4.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.0",
     "@vitejs/plugin-vue": "^5.0.0",
     "canvas": "^3.2.3",
     "jimp": "^1.6.1",

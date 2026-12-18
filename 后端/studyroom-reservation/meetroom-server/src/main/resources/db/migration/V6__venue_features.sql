@@ -1,0 +1,7 @@
+CREATE TABLE meetroom_venue_feature (
+ meet_id BIGINT PRIMARY KEY,
+ location VARCHAR(200) NOT NULL DEFAULT '',
+ equipment VARCHAR(500) NOT NULL DEFAULT '',
+ `accessible` BOOLEAN NOT NULL DEFAULT FALSE,
+ updated_at BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

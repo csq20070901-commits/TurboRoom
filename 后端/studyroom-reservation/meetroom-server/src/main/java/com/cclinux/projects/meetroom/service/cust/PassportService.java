@@ -1,13 +1,13 @@
 package com.cclinux.projects.meetroom.service.cust;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.cclinux.framework.helper.PasswordHelper;
 import com.cclinux.framework.config.AppConfig;
 import com.cclinux.framework.core.mapper.UpdateWhere;
 import com.cclinux.framework.core.mapper.Where;
 import com.cclinux.framework.exception.AppException;
 import com.cclinux.framework.helper.JWTHelper;
 import com.cclinux.framework.helper.TimeHelper;
-import com.cclinux.projects.meetroom.comm.PwdHelper;
 import com.cclinux.projects.meetroom.mapper.UserMapper;
 import com.cclinux.projects.meetroom.model.UserModel;
 import org.springframework.stereotype.Service;
@@ -33,7 +33,7 @@ public class PassportService extends BaseMyCustService {
         UserModel user = new UserModel();
         user.setUserAccount(account);
         user.setUserName(name);
-        user.setUserPassword(PwdHelper.hash(password));
+        user.setUserPassword(PasswordHelper.encode(password));
         user.setUserStatus(UserModel.STATUS.NORMAL);
         user.setUserForms(forms);
         user.setUserObj(obj);
@@ -67,13 +67,13 @@ public class PassportService extends BaseMyCustService {
         // 判断是否存在
         Where<UserModel> where = new Where<>();
         where.eq("USER_ID", userId);
-        UserModel user = userMapper.getOne(where);
-        if (ObjectUtil.isNull(user) || !PwdHelper.verify(oldPassword, user.getUserPassword()))
+        UserModel current = userMapper.getOne(where);
+        if (current == null || !PasswordHelper.matches(oldPassword,current.getUserPassword()))
             throw new AppException("旧密码错误，请重新输入");
 
         UpdateWhere<UserModel> uw = new UpdateWhere<>();
         uw.eq("USER_ID", userId);
-        uw.set("USER_PASSWORD", PwdHelper.hash(newPassword));
+        uw.set("USER_PASSWORD", PasswordHelper.encode(newPassword));
 
         userMapper.edit(uw);
 
@@ -84,16 +84,13 @@ public class PassportService extends BaseMyCustService {
         Where<UserModel> where = new Where<>();
         where.eq("USER_ACCOUNT", account);
         UserModel user = userMapper.getOne(where);
-        if (ObjectUtil.isNull(user) || !PwdHelper.verify(password, user.getUserPassword()))
+        if (ObjectUtil.isNull(user) || !PasswordHelper.matches(password,user.getUserPassword()))
             throw new AppException("用户名或者密码错误");
 
 
 		  if (user.getUserStatus() == UserModel.STATUS.FORBID) throw new AppException("用户已禁用");
 
-        // 历史 MD5 密码登录成功后自动升级为 BCrypt
-        if (PwdHelper.isLegacy(user.getUserPassword()))
-            user.setUserPassword(PwdHelper.hash(password));
-
+        if (!user.getUserPassword().startsWith("$2")) user.setUserPassword(PasswordHelper.encode(password));
         //  生成TOKEN
         String token = JWTHelper.genToken(user.getUserId(), user.getUserName(), "cust", AppConfig.JWT_CUST_EXPIRE);
 
@@ -110,7 +107,7 @@ public class PassportService extends BaseMyCustService {
             ret.put("last", TimeHelper.timestamp2Time(user.getUserLoginTime()));
 
 
-        user.setUserLoginCnt(user.getUserLoginCnt() + 1);
+        user.setUserLoginTime(user.getUserLoginTime() + 1);
         user.setUserLoginTime(TimeHelper.timestamp());
         userMapper.update(user, where);
 

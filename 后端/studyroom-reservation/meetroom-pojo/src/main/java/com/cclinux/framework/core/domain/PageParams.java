@@ -31,15 +31,8 @@ public class PageParams {
         this.setSortVal(MapUtil.getStr(map, "sortVal", null));
         this.setWhereEx(MapUtil.getStr(map, "whereEx", null));
 
-        long page = MapUtil.getLong(map, "page", 1L);
-        if (page < 1) page = 1L;
-        this.setPage(page);
-
-        long size = MapUtil.getLong(map, "size", 20L);
-        if (size < 1) size = 20L;
-        if (size > 50) size = 50L;  // 分页上限，防止一次拉取全表
-        this.setSize(size);
-
+        this.setPage(MapUtil.getLong(map, "page", 1L));
+        this.setSize(MapUtil.getLong(map, "size", 20L));
         this.setOldTotal(MapUtil.getLong(map, "oldTotal", 0L));
 
         this.setIsTotal(MapUtil.getBool(map, "isTotal", true));

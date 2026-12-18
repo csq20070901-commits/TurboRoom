@@ -25,7 +25,6 @@ import com.cclinux.projects.meetroom.mapper.MeetMapper;
 import com.cclinux.projects.meetroom.model.MeetJoinModel;
 import com.cclinux.projects.meetroom.model.MeetModel;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
@@ -42,6 +41,8 @@ import java.util.Map;
 
 @Service("MeetRoomMeetService")
 public class MeetService extends BaseMyCustService {
+    @Resource private BookingEngine bookingEngine;
+    @Resource private org.springframework.jdbc.core.JdbcTemplate db;
 
     @Resource(name = "MeetRoomMeetMapper")
     private MeetMapper meetMapper;
@@ -200,14 +201,16 @@ public class MeetService extends BaseMyCustService {
 
         Map<String, Object> ret = meetMapper.getOneMap(where);
         if (ObjectUtil.isNull((ret))) return null;
+        if(Boolean.TRUE.equals(ret.get("seatMode")))ret.put("meetMaxCnt",Math.min(Convert.toInt(ret.get("meetMaxCnt")),db.queryForObject("SELECT COUNT(*) FROM meetroom_seat WHERE meet_id=? AND enabled=TRUE",Integer.class,id)));
 
 
         String today = TimeHelper.time("yyyy-MM-dd");
 
-        // 获得预约统计数据（仅统计当前场地）
+        // 获得预约统计数据
         Where<MeetJoinModel> whereGroup = new Where<MeetJoinModel>();
-        whereGroup.eq("MEET_JOIN_MEET_ID", id);
         whereGroup.ge("MEET_JOIN_DAY", today);
+        whereGroup.eq("MEET_JOIN_MEET_ID", id);
+        whereGroup.eq("MEET_JOIN_STATUS", 1);
         whereGroup.select("MEET_JOIN_TIME,MEET_JOIN_DAY,count(0) as total ");
         whereGroup.groupBy("MEET_JOIN_TIME,MEET_JOIN_DAY");
 
@@ -268,13 +271,14 @@ public class MeetService extends BaseMyCustService {
      */
     public Map<String, Object> detailForMeetJoin(long userId, long meetId, String day, String time) {
 
-        this.checkRules(userId, meetId, day, time);
+        // this.checkRules(userId, meetId, day, time);
 
         Where<MeetModel> where = new Where<>();
         where.eq("MEET_ID", meetId);
         where.eq("MEET_STATUS", MeetModel.STATUS.NORMAL);
         Map<String, Object> ret = meetMapper.getOneMap(where, "MEET_TITLE");
         if (ObjectUtil.isEmpty(ret)) throw new AppException("该预约项目不存在");
+        logger.info(ret.toString());
 
         // 取出本人最近一次的填写表单
         Where<MeetJoinModel> whereJoin = new Where<>();
@@ -300,36 +304,11 @@ public class MeetService extends BaseMyCustService {
         if (ObjectUtil.isEmpty(meet))
             throw new AppException("该预约项目不存在或者已经停止");
 
-        // 校验预约日期是否属于该场地开放日期且未过期
-        String today = TimeHelper.time("yyyy-MM-dd");
-        if (StrUtil.isEmpty(day) || day.compareTo(today) < 0)
-            throw new AppException("请选择正确的预约日期");
-        List<String> dayList = new ArrayList<>();
-        if (StrUtil.isNotEmpty(meet.getMeetDays())) {
-            JSONArray daysArr = JSONUtil.parseArray(meet.getMeetDays());
-            for (Object t : daysArr) dayList.add(Convert.toStr(t));
-        }
-        if (!dayList.contains(day))
-            throw new AppException("该场地不开放此日期，请重新选择~");
-
-        // 校验预约时段是否属于该场地配置的时段
-        List<String> timeList = new ArrayList<>();
-        if (StrUtil.isNotEmpty(meet.getMeetObj())) {
-            JSONObject obj = JSONUtil.parseObj(meet.getMeetObj());
-            JSONArray timesArr = obj.getJSONArray("time");
-            if (timesArr != null) {
-                for (Object t : timesArr) timeList.add(JSONUtil.parseObj(t).getStr("title"));
-            }
-        }
-        if (StrUtil.isEmpty(time) || !timeList.contains(time))
-            throw new AppException("该场地不开放此时段，请重新选择~");
-
         // 判断是否已经约满
         Where<MeetJoinModel> whereCnt = new Where<>();
         whereCnt.eq("MEET_JOIN_MEET_ID", meetId);
         whereCnt.eq("MEET_JOIN_DAY", day);
         whereCnt.eq("MEET_JOIN_TIME", time);
-        whereCnt.eq("MEET_JOIN_STATUS", MeetJoinModel.STATUS.NORMAL);
         long cnt = meetJoinMapper.count(whereCnt);
         if (cnt >= meet.getMeetMaxCnt())
             throw new AppException("该时段已经约满，请选择其他~");
@@ -340,7 +319,6 @@ public class MeetService extends BaseMyCustService {
         whereJoin.eq("MEET_JOIN_MEET_ID", meetId);
         whereJoin.eq("MEET_JOIN_DAY", day);
         whereJoin.eq("MEET_JOIN_TIME", time);
-        whereJoin.eq("MEET_JOIN_STATUS", MeetJoinModel.STATUS.NORMAL);
         if (meetJoinMapper.exists(whereJoin))
             throw new AppException("您已经预约本时段，无须重复预约~");
     }
@@ -348,60 +326,12 @@ public class MeetService extends BaseMyCustService {
     /**
      * 预约
      */
-    @Transactional
     public long meetJoin(long userId, long meetId, String day, String time, String forms, String obj) {
-        // 行锁串行化同一场地的预约，防止并发超约（getOne 会覆盖 last，须用 selectList 保留 FOR UPDATE）
-        Where<MeetModel> lockWhere = new Where<>();
-        lockWhere.eq("MEET_ID", meetId);
-        lockWhere.last("FOR UPDATE");
-        List<MeetModel> lockList = meetMapper.selectList(lockWhere);
-        MeetModel meet = (lockList == null || lockList.isEmpty()) ? null : lockList.get(0);
-        if (ObjectUtil.isEmpty(meet))
-            throw new AppException("该预约项目不存在或者已经停止");
-
-        checkRules(userId, meetId, day, time);
-
-        MeetJoinModel meetJoin = new MeetJoinModel();
-        meetJoin.setMeetJoinMeetId(meetId);
-        meetJoin.setMeetJoinUserId(userId);
-        meetJoin.setMeetJoinDay(day);
-        meetJoin.setMeetJoinTime(time);
-        meetJoin.setMeetJoinForms(forms);
-        meetJoin.setMeetJoinObj(obj);
-        meetJoin.setMeetJoinMeetTitle(meet.getMeetTitle());
-        meetJoin.setMeetJoinCode(RandomUtil.randomNumbers(10));
-        meetJoin.setMeetJoinIsCheck(0);
-        meetJoin.setMeetJoinStatus(MeetJoinModel.STATUS.NORMAL);
-
-        meetJoinMapper.insert(meetJoin);
-
-        return meetJoin.getMeetJoinId();
+        return bookingEngine.reserve(userId,meetId,day,time,forms,obj,null);
     }
 
-    /**
-     * 取消我的预约,取消即为删除记录
-     */
-    @Transactional
     public void cancelMyMeetJoin(long userId, long meetJoinId) {
-        Where<MeetJoinModel> whereJoin = new Where<>();
-        whereJoin.eq("MEET_JOIN_ID", meetJoinId);
-        whereJoin.eq("MEET_JOIN_USER_ID", userId);
-        whereJoin.eq("MEET_JOIN_STATUS", MeetJoinModel.STATUS.NORMAL);
-        MeetJoinModel meetJoin = meetJoinMapper.getOne(whereJoin);
-
-        if (ObjectUtil.isEmpty(meetJoin))
-            throw new AppException("未找到可取消的预约记录");
-
-        if (NumberUtil.equals(meetJoin.getMeetJoinIsCheck(), 1))
-            throw new AppException("该预约已经签到，无法取消");
-
-        MeetModel meet = meetMapper.getOne(meetJoin.getMeetJoinMeetId());
-        if (ObjectUtil.isEmpty(meet))
-            throw new AppException("该预约不存在，无法取消");
-
-
-        meetJoinMapper.delete(meetJoinId);
-
+        bookingEngine.cancel(userId,meetJoinId);
     }
 
 
@@ -484,7 +414,7 @@ public class MeetService extends BaseMyCustService {
         }
         where.orderByAsc("MEET_ORDER");
 
-        List<Map<String, Object>> list = meetMapper.getAllListMap(where, "MEET_ID,MEET_TITLE,MEET_CATE_NAME,MEET_MAX_CNT");
+        List<Map<String, Object>> list = meetMapper.getAllListMap(where, "MEET_ID,MEET_TITLE,MEET_CATE_NAME,MEET_MAX_CNT,MEET_DAYS,MEET_OBJ,seat_mode");
 
         // 统计每个场地在该时段已预约人数
         Where<MeetJoinModel> joinWhere = new Where<>();
@@ -501,10 +431,21 @@ public class MeetService extends BaseMyCustService {
 
         List<Map<String, Object>> result = new ArrayList<>();
         for (Map<String, Object> meet : list) {
+            // 日期必须精确匹配，且所选时段必须由场地实际开放。
+            try {
+                if (!JSONUtil.parseArray(meet.get("meetDays")).contains(day)) continue;
+                JSONArray slots = JSONUtil.parseObj(meet.get("meetObj")).getJSONArray("time");
+                boolean open = false;
+                if (slots != null) for (Object slot : slots) {
+                    if (time.equals(JSONUtil.parseObj(slot).getStr("title"))) { open = true; break; }
+                }
+                if (!open) continue;
+            } catch (RuntimeException invalidVenueData) { continue; }
             long meetId = Convert.toLong(meet.get("meetId"));
             int maxCnt = Convert.toInt(meet.get("meetMaxCnt"));
+            if(Boolean.TRUE.equals(meet.get("seatMode")))maxCnt=Math.min(maxCnt,db.queryForObject("SELECT COUNT(*) FROM meetroom_seat WHERE meet_id=? AND enabled=TRUE",Integer.class,meetId));
             int booked = bookedMap.getOrDefault(meetId, 0);
-            int remaining = maxCnt - booked;
+            int remaining = Math.max(0, maxCnt - booked);
             Map<String, Object> item = new HashMap<>();
             item.put("meetId", meetId);
             item.put("meetTitle", meet.get("meetTitle"));

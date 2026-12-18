@@ -5,6 +5,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -19,7 +20,6 @@ import com.cclinux.framework.helper.FileHelper;
 import com.cclinux.framework.helper.FormHelper;
 import com.cclinux.framework.helper.TimeHelper;
 import com.cclinux.projects.meetroom.comm.ProjectConfig;
-import com.cclinux.projects.meetroom.comm.PwdHelper;
 import com.cclinux.projects.meetroom.mapper.UserMapper;
 import com.cclinux.projects.meetroom.model.UserModel;
 import org.springframework.stereotype.Service;
@@ -116,7 +116,7 @@ public class AdminUserService extends BaseMyAdminService {
     public void editUserPwd(long id, String pwd) {
         UpdateWhere<UserModel> uw = new UpdateWhere<>();
         uw.eq("USER_ID", id);
-        uw.set("USER_PASSWORD", PwdHelper.hash(pwd));
+        uw.set("USER_PASSWORD", com.cclinux.framework.helper.PasswordHelper.encode(pwd));
         userMapper.edit(uw);
     }
 

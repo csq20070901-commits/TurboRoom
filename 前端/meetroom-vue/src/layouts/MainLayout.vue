@@ -141,6 +141,7 @@
     </div>
   </div>
 
+  <StudyPresence v-if="userStore.cust && !isBare" />
   <AiRobotFab v-if="route.name !== 'AiAssistant' && userStore.cust" />
 </template>
 
@@ -149,6 +150,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import AiRobotFab from '../components/AiRobotFab.vue'
+import StudyPresence from '../components/StudyPresence.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -177,6 +179,12 @@ const navItems = [
     icon: 'M12 6.6C10.4 5.3 8.2 4.7 5.8 5v12.5c2.4-.3 4.6.3 6.2 1.6 1.6-1.3 3.8-1.9 6.2-1.6V5c-2.4-.3-4.6.3-6.2 1.6ZM12 6.6v12.5'
   },
   {
+    label: '线上自习室',
+    to: '/study',
+    matches: ['StudyRoom'],
+    icon: 'M4 5h16v12H4zM8 21h8M12 17v4M8 9h8M8 12h5'
+  },
+  {
     label: '校园公告',
     to: '/news-list',
     matches: ['NewsList', 'NewsDetail'],
@@ -189,29 +197,24 @@ const navItems = [
     icon: 'M7 5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3ZM12 3v2M12 15v2M9.5 10.5h.01M14.5 10.5h.01M9.5 13.5c1.5 1.2 3.5 1.2 5 0'
   },
   {
-    label: '我的预约',
-    to: '/bookings',
-    matches: ['Bookings', 'BookingDetail'],
-    icon: 'M7 3v3M17 3v3M4.5 8.5h15M5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5ZM9 14l2 2 4-4'
-  },
-  {
     label: '个人中心',
     to: '/profile',
-    matches: ['Profile', 'Password', 'History', 'Favourites'],
+    matches: ['Profile', 'Password', 'History', 'Favourites', 'Bookings', 'BookingDetail'],
     icon: 'M16 19v-1.5A3.5 3.5 0 0 0 12.5 14h-5A3.5 3.5 0 0 0 4 17.5V19M10 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'
   }
 ]
 
 const breadcrumbs = computed(() => {
   switch (route.name) {
+    case 'StudyRoom': return ['线上自习室']
     case 'Meets': return ['自习场地']
     case 'MeetDetail': return ['自习场地', '场地详情']
     case 'JoinBooking': return ['自习场地', '预约确认']
     case 'NewsList': return ['校园公告']
     case 'NewsDetail': return ['校园公告', '公告详情']
     case 'AiAssistant': return ['AI 助手']
-    case 'Bookings': return ['我的预约']
-    case 'BookingDetail': return ['我的预约', '预约详情']
+    case 'Bookings': return ['个人中心', '我的预约']
+    case 'BookingDetail': return ['个人中心', '我的预约', '预约详情']
     case 'Profile': return ['个人中心']
     case 'Password': return ['个人中心', '修改密码']
     case 'History': return ['个人中心', '浏览记录']

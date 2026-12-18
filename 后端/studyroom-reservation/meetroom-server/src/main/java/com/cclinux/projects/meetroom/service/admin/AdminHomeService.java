@@ -1,12 +1,12 @@
 package com.cclinux.projects.meetroom.service.admin;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.cclinux.framework.helper.PasswordHelper;
 import com.cclinux.framework.config.AppConfig;
 import com.cclinux.framework.core.mapper.Where;
 import com.cclinux.framework.exception.AppException;
 import com.cclinux.framework.helper.JWTHelper;
 import com.cclinux.framework.helper.TimeHelper;
-import com.cclinux.projects.meetroom.comm.PwdHelper;
 import com.cclinux.projects.meetroom.mapper.MeetMapper;
 import com.cclinux.projects.meetroom.mapper.AdminMapper;
 import com.cclinux.projects.meetroom.mapper.NewsMapper;
@@ -33,6 +33,8 @@ public class AdminHomeService extends BaseMyAdminService {
 
     @Resource(name = "MeetRoomAdminMapper")
     private AdminMapper adminMapper;
+
+    @Resource private org.springframework.jdbc.core.JdbcTemplate db;
 
     @Resource(name = "MeetRoomNewsMapper")
     private NewsMapper newsMapper;
@@ -79,7 +81,9 @@ public class AdminHomeService extends BaseMyAdminService {
     /**
      * 管理员登陆
      */
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> adminLogin(String name, String password) {
+        db.queryForObject("SELECT id FROM meetroom_admin_mutex WHERE id=1 FOR UPDATE",Long.class);
         // 判断是否存在
         Where<AdminModel> where = new Where<>();
 
@@ -89,17 +93,14 @@ public class AdminHomeService extends BaseMyAdminService {
 
         AdminModel admin = adminMapper.getOne(where);
 
-        if (ObjectUtil.isNull(admin) || !PwdHelper.verify(password, admin.getAdminPassword()))
-            throw new AppException("管理员不存在或者已停用");
+        if (ObjectUtil.isNull(admin) || !PasswordHelper.matches(password,admin.getAdminPassword())) throw new AppException("管理员不存在或者已停用");
 
-        // 历史 MD5 密码登录成功后自动升级为 BCrypt
-        if (PwdHelper.isLegacy(admin.getAdminPassword()))
-            admin.setAdminPassword(PwdHelper.hash(password));
-
+        if (!admin.getAdminPassword().startsWith("$2")) admin.setAdminPassword(PasswordHelper.encode(password));
         //  生成TOKEN
-        String token = JWTHelper.genToken(admin.getAdminId(), admin.getAdminName(), "admin", AppConfig.JWT_ADMIN_EXPIRE);
+        String token = JWTHelper.genToken(Map.of("id",admin.getAdminId(),"name",admin.getAdminName(),"authVersion",db.queryForObject("SELECT auth_version FROM meetroom_admin WHERE ADMIN_ID=?",Long.class,admin.getAdminId())), "admin", AppConfig.JWT_ADMIN_EXPIRE);
 
         Map<String, Object> ret = new HashMap<>();
+        ret.put("id", admin.getAdminId());
         ret.put("name", admin.getAdminName());
         ret.put("type", admin.getAdminType());
         ret.put("cnt", admin.getAdminLoginCnt());

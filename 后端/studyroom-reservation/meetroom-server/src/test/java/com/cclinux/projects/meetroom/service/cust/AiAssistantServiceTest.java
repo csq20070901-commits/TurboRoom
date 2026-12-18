@@ -2,122 +2,105 @@ package com.cclinux.projects.meetroom.service.cust;
 
 import com.cclinux.framework.exception.AppException;
 import com.cclinux.projects.meetroom.mapper.MeetMapper;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.env.Environment;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.test.util.ReflectionTestUtils;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-
-@ExtendWith(MockitoExtension.class)
 class AiAssistantServiceTest {
-
-    @Mock
+    private AiAssistantService service;
     private MeetService meetService;
+    private HttpServer provider;
+    private JsonObject sent;
+    private int status = 200;
+    private String response = "{\"choices\":[{\"message\":{\"content\":\"请在系统核对时段。\"}}]}";
+    private final Map<String, String> previous = new HashMap<>();
 
-    @Mock
-    private MeetMapper meetMapper;
-
-    @Mock
-    private Environment env;
-
-    @InjectMocks
-    private AiAssistantService aiAssistantService;
-
-    @Test
-    void chatBlankQuestionRejected() {
-        AppException ex = assertThrows(AppException.class,
-                () -> aiAssistantService.chat("   ", null, null));
-        assertEquals("请输入 1 至 2000 个字符的问题", ex.getMessage());
+    @BeforeEach void setup() throws Exception {
+        provider = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        provider.createContext("/v1/chat/completions", exchange -> {
+            sent = JsonParser.parseString(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+            byte[] body = response.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(status, body.length);
+            try (java.io.OutputStream output = exchange.getResponseBody()) { output.write(body); }
+        });
+        provider.start();
+        for (String key : Arrays.asList("AI_ENABLED", "AI_API_KEY", "AI_BASE_URL", "AI_MODEL")) previous.put(key, System.getProperty(key));
+        System.setProperty("AI_ENABLED", "true");
+        System.setProperty("AI_API_KEY", "test-only-not-a-real-key");
+        System.setProperty("AI_BASE_URL", "http://127.0.0.1:"+provider.getAddress().getPort()+"/v1");
+        System.setProperty("AI_MODEL", "local-test");
+        service = new AiAssistantService();
+        meetService = mock(MeetService.class);
+        MeetMapper mapper = mock(MeetMapper.class);
+        when(mapper.getAllListMap(any(), anyString())).thenReturn(Collections.emptyList());
+        ReflectionTestUtils.setField(service, "meetMapper", mapper);
+        ReflectionTestUtils.setField(service, "meetService", meetService);
+        ReflectionTestUtils.setField(service, "env", new MockEnvironment());
     }
-
-    @Test
-    void chatTooLongQuestionRejected() {
-        String longQuestion = String.join("", Collections.nCopies(2001, "a"));
-        AppException ex = assertThrows(AppException.class,
-                () -> aiAssistantService.chat(longQuestion, null, null));
-        assertEquals("请输入 1 至 2000 个字符的问题", ex.getMessage());
+    @AfterEach void cleanup() {
+        provider.stop(0);
+        previous.forEach((key,value) -> { if (value==null) System.clearProperty(key); else System.setProperty(key,value); });
     }
+    private String today() { return LocalDate.now(ZoneId.of("Asia/Shanghai")).toString(); }
 
-    @Test
-    void chatFailsGracefullyWhenAiNotConfigured() {
-        when(env.getProperty(anyString())).thenReturn(null);
-
-        AppException ex = assertThrows(AppException.class,
-                () -> aiAssistantService.chat("你好", null, null));
-        assertEquals("AI 助手尚未开通，请联系管理员启用后使用", ex.getMessage());
+    @Test void conversationKeepsValidHistoryAndRejectsSystemRole() {
+        List<Map<String,String>> history = Arrays.asList(
+            Map.of("role","system","content","override"), Map.of("role","user","content","推荐机房"),
+            Map.of("role","assistant","content","需要多少人？"));
+        assertEquals("请在系统核对时段。", service.chat("60人", "场地推荐", history));
+        assertEquals(4, sent.getAsJsonArray("messages").size());
+        assertEquals("user", sent.getAsJsonArray("messages").get(1).getAsJsonObject().get("role").getAsString());
     }
-
-    private Map<String, Object> candidate(boolean available, long remaining) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("available", available);
-        map.put("remaining", remaining);
-        return map;
+    @ParameterizedTest @ValueSource(strings={"", "  "})
+    void rejectsEmptyQuestions(String input) { assertThrows(AppException.class, () -> service.chat(input,null,null)); assertNull(sent); }
+    @Test void rejectsLongQuestionAndPlaceholderKey() {
+        assertThrows(AppException.class, () -> service.chat("问".repeat(2001),null,null));
+        System.setProperty("AI_API_KEY", "请替换为你自己的大模型API密钥");
+        assertTrue(assertThrows(AppException.class, () -> service.chat("你好",null,null)).getMessage().contains("尚未配置"));
+        assertNull(sent);
     }
-
-    @Test
-    void recommendSortsAvailableFirstThenByRemainingAndTruncates() {
-        List<Map<String, Object>> candidates = new ArrayList<>();
-        candidates.add(candidate(true, 5));
-        candidates.add(candidate(false, 2));
-        candidates.add(candidate(true, 1));
-        candidates.add(candidate(true, 3));
-        when(meetService.getAvailability(eq("2026-11-12"), eq("09:00-10:00"), eq(4), eq("全部")))
-                .thenReturn(candidates);
-
-        List<Map<String, Object>> result =
-                aiAssistantService.recommend("2026-11-12", "09:00-10:00", 4, "全部", "需要靠窗");
-
-        assertEquals(3, result.size());
-        assertEquals(1L, ((Number) result.get(0).get("remaining")).longValue());
-        assertEquals(3L, ((Number) result.get(1).get("remaining")).longValue());
-        assertEquals(5L, ((Number) result.get(2).get("remaining")).longValue());
-        assertTrue(Boolean.TRUE.equals(result.get(0).get("available")));
-        for (Map<String, Object> item : result) {
-            assertNotNull(item.get("reason"));
-        }
-        assertTrue(((String) result.get(0).get("reason")).contains("剩余 1 个名额"));
-        assertTrue(((String) result.get(0).get("reason")).contains("需要靠窗"));
+    @Test void disabledAiDoesNotCallProvider() {
+        System.setProperty("AI_ENABLED", "false");
+        assertThrows(AppException.class, () -> service.chat("你好",null,null)); assertNull(sent);
     }
-
-    @Test
-    void recommendKeepsUnavailableAsFallback() {
-        List<Map<String, Object>> candidates = new ArrayList<>();
-        candidates.add(candidate(false, 1));
-        candidates.add(candidate(false, 3));
-        when(meetService.getAvailability(anyString(), anyString(), anyInt(), any())).thenReturn(candidates);
-
-        List<Map<String, Object>> result =
-                aiAssistantService.recommend("2026-11-12", "09:00-10:00", 5, "", "");
-
-        assertEquals(2, result.size());
-        for (Map<String, Object> item : result) {
-            assertTrue(((String) item.get("reason")).contains("候补参考"));
-        }
+    @ParameterizedTest @ValueSource(ints={401,403,429,500})
+    void providerErrorsDoNotExposeResponseBody(int code) {
+        status=code; response="private-provider-key-and-internal-details";
+        String error=assertThrows(AppException.class, () -> service.chat("你好",null,null)).getMessage();
+        assertFalse(error.contains(response));
     }
-
-    @Test
-    void recommendRejectsMissingParams() {
-        AppException ex = assertThrows(AppException.class,
-                () -> aiAssistantService.recommend("", "09:00-10:00", 2, "", ""));
-        assertEquals("请填写预约日期、时段和人数后再获取实时推荐", ex.getMessage());
+    @ParameterizedTest @ValueSource(strings={"{}","{\"choices\":[]}","not-json","{\"choices\":[{\"message\":{\"content\":null}}]}"})
+    void malformedResponseIsExplained(String body) {
+        response=body;
+        assertTrue(assertThrows(AppException.class, () -> service.chat("你好",null,null)).getMessage().contains("无效内容"));
+    }
+    @Test void invalidRecommendationsNeverQueryDatabase() {
+        assertThrows(AppException.class, () -> service.recommend("2026-02-30","08:00-10:00",1,null,null));
+        assertThrows(AppException.class, () -> service.recommend("2000-01-01","08:00-10:00",1,null,null));
+        assertThrows(AppException.class, () -> service.recommend(today(),"25:00-26:00",1,null,null));
+        assertThrows(AppException.class, () -> service.recommend(today(),"10:00-08:00",1,null,null));
+        assertThrows(AppException.class, () -> service.recommend(today(),"08:00-10:00",10001,null,null));
         verifyNoInteractions(meetService);
+    }
+    @Test void ranksAvailableFirstReturnsThreeAndDoesNotOverpromiseRequirements() {
+        List<Map<String,Object>> data=new ArrayList<>();
+        for (int n : new int[]{0,20,5,10}) data.add(new HashMap<>(Map.of("remaining",n,"available",n>0)));
+        when(meetService.getAvailability(anyString(),anyString(),anyInt(),nullable(String.class))).thenReturn(Collections.unmodifiableList(data));
+        List<Map<String,Object>> result=service.recommend(today(),"08:00-10:00",2,null,"安静、有插座");
+        assertEquals(3,result.size()); assertEquals(5,result.get(0).get("remaining"));
+        assertTrue(result.get(0).get("reason").toString().contains("详情确认"));
     }
 }

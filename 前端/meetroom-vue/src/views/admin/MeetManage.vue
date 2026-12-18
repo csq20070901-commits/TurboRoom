@@ -187,13 +187,9 @@ async function loadData() {
 }
 
 async function doAction(action, body) {
-  try {
-    await api(`/admin/meet/${action}`, body)
-    toast('操作完成')
-    await loadData()
-  } catch (e) {
-    toast(e && e.message ? e.message : '操作失败，请重试')
-  }
+  await api(`/admin/meet/${action}`, body)
+  toast('操作完成')
+  await loadData()
 }
 
 function toggleStatus(x) { doAction('status', { id: x.meetId, status: Number(x.meetStatus) === 1 ? 0 : 1 }) }

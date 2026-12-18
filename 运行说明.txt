@@ -1,0 +1,97 @@
+﻿【线上自习室更新】
+摄像头专注辅助：加入房间后可主动开启，本机视觉 AI 每五分钟检测人脸线索。远程浏览器访问需要 HTTPS，部署复制完整 dist（含 models/ 和 vision/）。详见 deploy/摄像头专注辅助说明.md；此项无需新增数据库迁移。
+新增学生入口 /#/study，支持自动休息、跨设备专注设置、房主管理、记录筛选及近七天统计。升级需重新打包并启动后端，自动执行 Flyway V7、V8；同时更新前端。先备份数据库，勿重导全新安装脚本。使用和验收说明：deploy/线上自习室说明与验收.md。
+
+【2026-11-12 技术升级】
+当前新增 Flyway V2～V6、预约候补/签到、AI 持久化任务及资源运营。升级已有数据库前先备份，阅读 deploy/技术升级说明与验收报告.md。已有库禁止重新导入 database/dev-dump.sql；仅全新安装使用该脚本。Docker Compose 步骤及验证范围也见该报告。
+
+TurboRoom 跨电脑部署说明
+=======================
+
+一、环境
+MySQL 8.0.11+（推荐 8.0 最新补丁版），不能使用 MySQL 5.7 或 MariaDB。
+JDK 11、Maven 3.6+；JAVA_HOME、IDEA SDK 与 Maven 运行 JDK 均选 JDK 11。
+IDEA 若提示“没有为模块 meetroom-common 指定 JDK”，请从后端根目录的 pom.xml 重新导入 Maven 项目，并在“文件 → 项目结构”中将 Project SDK 设为本机 JDK 11；“模块 → Dependencies”选择继承 Project SDK。Maven Importer JDK 和 Runner JRE 也设为 JDK 11，然后重新加载 Maven 项目。
+Node.js 20.19+ 或 22.12+（含 npm）。以下路径均相对源码包根目录。
+
+二、数据库：按场景选择，不是任选其一
+全新安装：database/dev-dump.sql
+  创建 dev 数据库，删除并重建六张业务表，补齐 meetroom_setup 和有效场地。
+  有用户数据的库不要运行此文件。
+已有库修复：数据库脚本/meetroom.sql
+  前提：dev 中已有六张业务表，结构与后端匹配，业务表使用 InnoDB。
+  保留用户、历史预约和已有场地 ID；按标题更新、补齐场地，停用清单外场地。
+  已有关于我们、用户协议内容不会覆盖。
+  会更新清单内场地的分类、容量、时段和开放日期，执行前先备份。
+
+使用 MySQL Workbench 或 IDEA 中支持 DELIMITER 的“执行整个脚本”功能，
+不要仅选部分 SQL，须在同一连接执行。不要并发导入。
+也可从源码包根目录打开 Windows 命令提示符 cmd 执行（不是 PowerShell）：
+  mysql --default-character-set=utf8mb4 -h 127.0.0.1 -P 3306 -u root -p < database/dev-dump.sql
+已有库修复时改为：
+  mysql --default-character-set=utf8mb4 -h 127.0.0.1 -P 3306 -u root -p < 数据库脚本/meetroom.sql
+禁止加 --force 忽略错误。
+导入账号需有数据库/表创建、数据读写、临时表及存储过程创建/执行/删除权限。
+
+场地修复发生 SQL 异常会回滚场地变更并报错，不会在插入失败后提交停用操作。
+设置表的创建是独立 DDL，不在场地事务内。
+插入均明确指定字段，避免物理列顺序不同导致“体育场馆”写入分类 ID。
+若仍失败，记录第一条错误，执行 SHOW CREATE TABLE dev.meetroom_meet 排查结构。
+不要关闭严格模式或把 MEET_CATE_ID 改成字符串来绕过错误。
+
+导入后执行 database/verify.sql：应有 7 张 meetroom_ 表、73 个活动场地，
+无效时段数、过期场地数均为 0。开放日期为执行当天起五天。
+以后通过管理端维护日期；演示环境可重复运行修复刷新，不会新增一批重复场地。
+
+三、配置后端
+修改 后端/studyroom-reservation/meetroom-server/src/main/resources/application-dev.yml：
+数据库地址、端口、库名、账号按目标电脑填写，密码从 DB_PASSWORD 环境变量读取。
+本机开发 JDBC 地址已包含 allowPublicKeyRetrieval=true，以兼容 MySQL 8 默认认证。
+若出现 Public Key Retrieval is not allowed，检查实际生效的 JDBC 地址是否包含此参数；
+IDEA 运行参数、环境变量 SPRING_DATASOURCE_URL 或外部配置可能覆盖项目配置。
+修改后须重启后端；运行 jar 时须先重新打包，不能继续使用旧 jar。
+该参数用于本机开发；远程正式数据库应配置 sslMode=VERIFY_IDENTITY 及可信 CA，
+使用与证书匹配的数据库域名，并移除 useSSL=false 和 allowPublicKeyRetrieval=true。
+无需为解决此错误修改 MySQL 认证插件或重新导入数据库。
+修改同目录 application.yml：
+  upload.path 指向可写目录（默认 c:/file），图片资源需另行迁移上传目录。
+  serverUrl 改为目标访问地址，远程浏览器不能用其自身的 localhost 访问服务器。
+  ai.api-key 填自己的密钥；不使用 AI 时可设 ai.enabled: false。
+  JWT_SECRET 必须通过环境变量设置，使用至少 32 个字符的随机值。
+在 PowerShell 从源码包根目录执行：
+  $env:DB_PASSWORD='你的本机数据库密码'
+  $env:JWT_SECRET='替换为至少32个字符的随机密钥'
+  cd 后端/studyroom-reservation
+  mvn clean package -DskipTests
+  java -jar meetroom-server/target/meetroom-server-0.0.1-SNAPSHOT.jar
+确认启动成功、8888 端口未被占用。必须重新打包，避免旧 target 配置生效。
+
+四、启动前端
+另开 PowerShell，从源码包根目录执行：
+  cd 前端/meetroom-vue
+  npm ci
+  npm run dev
+浏览器访问 http://localhost:3000。
+/meetroom 接口和 /pic 图片默认代理到 http://127.0.0.1:8888。
+后端地址不同时先设置 $env:API_TARGET='http://后端地址:8888'，再启动前端。
+全新安装脚本仅提供虚构演示账号：学生 student / 123456，管理员 admin / 123456。
+公开部署前必须更换演示密码或删除账号。Java 本机启动不会自动读取 .env，需在同一终端设置上述环境变量。
+管理入口 http://localhost:3000/#/admin/login。
+
+五、生产部署
+在 前端/meetroom-vue 执行 npm run build，将 dist 内文件复制到 Nginx 静态目录。
+修改 deploy/nginx-turboroom.conf 的 root 为实际目录，proxy_pass 为后端地址。
+开发代理不包含在 dist 内，生产环境必须配置 /meetroom/ 与 /pic/ 反向代理。
+
+六、迁移后验收
+1. database/verify.sql 的验证结果符合预期。
+2. 学生和管理员可登录，首页有活动场地。
+3. 场地详情有未来日期和五个时段，提交预约后可在“我的预约”查到。
+4. 关于我们、用户协议和管理端设置接口无表不存在错误。
+5. 图片可访问；只导入数据库不会迁移图片，需复制原上传目录。
+6. AI 需单独配置有效密钥和网络，不作为数据库初始化成功的前提。
+
+七、AI 新版功能与测试
+详见 deploy/AI功能说明与测试报告.md。支持 Markdown 回答、连续追问、停止等待、
+失败重试、账号隔离历史及对话导出。完整联调结果见 deploy/ai-live-results.json。
+密钥通过启动后端时的 AI_API_KEY 环境变量设置；IDEA 中请配置运行环境变量。

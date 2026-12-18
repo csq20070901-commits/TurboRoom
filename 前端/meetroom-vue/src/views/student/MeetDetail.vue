@@ -1,5 +1,7 @@
 <template>
-  <div v-if="data">
+  <p v-if="loading" class="panel" role="status">正在加载场地详情…</p>
+  <section v-else-if="loadError" class="panel" role="alert"><h1>场地详情加载失败</h1><p>{{ loadError }}</p><button type="button" @click="loadDetail">重新加载详情</button> <router-link to="/meets">返回场地列表</router-link></section>
+  <div v-else-if="data">
     <router-link to="/meets">&larr; 返回列表</router-link>
     <div class="eyebrow">CAMPUS STUDY / TURBOROOM</div>
     <h1>{{ data.meetTitle }}</h1>
@@ -71,6 +73,7 @@ const userStore = useUserStore()
 const { toast } = useToast()
 
 const data = ref(null)
+const loading = ref(true), loadError = ref('')
 const isFav = ref(false)
 const selectedDay = ref(0)
 
@@ -124,7 +127,9 @@ async function toggleFav() {
 
 function updateSlots() {}
 
-onMounted(async () => {
+async function loadDetail() {
+  loading.value = true
+  loadError.value = ''
   try {
     data.value = await api('/meet/view', { id: route.query.id })
     if (data.value) {
@@ -136,6 +141,8 @@ onMounted(async () => {
         } catch {}
       }
     }
-  } catch {}
-})
+  } catch (e) { loadError.value = e.message }
+  finally { loading.value = false }
+}
+onMounted(loadDetail)
 </script>

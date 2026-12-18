@@ -5,7 +5,10 @@
 
     <div class="panel form">
       <div v-if="error" class="notice error" role="alert">{{ error }}</div>
+      <p v-if="loading" role="status">正在加载记录…</p>
+      <button v-if="loadError" type="button" :disabled="loading || submitting" @click="loadRecord">重新加载记录</button>
       <form @submit.prevent="handleSave">
+        <fieldset class="form-fields" :disabled="loading || !loaded || submitting">
         <div class="field">
           <label>{{ type === 'mgr' ? '管理账号' : type === 'meet' ? '场地名称' : '公告标题' }} *</label>
           <input v-model="form.title" required minlength="4" maxlength="50">
@@ -114,17 +117,18 @@
           :intensity="0.9"
           :idleIntensity="0.4"
           type="submit"
-          :disabled="submitting"
+          :disabled="submitting || loading || !loaded"
         >
           {{ submitting ? '保存中...' : '保存' }}
         </SpecularButton>
+        </fieldset>
       </form>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, uploadFile } from '../../api/request'
 import { useToast } from '../../composables/useToast'
@@ -139,22 +143,35 @@ const id = computed(() => route.query.id || '')
 const typeLabel = computed(() => ({ meet: '场地', news: '公告', mgr: '管理员' }[type.value]))
 const cats = computed(() => type.value === 'meet' ? categories : newsCategories)
 
-const form = reactive({
+const emptyForm = {
   title: '', cateId: 1, order: 0, maxCnt: 20,
   cover: '', time: '', tag: '', desc: '', content: '',
   descImages: '', contentImages: '',
   phone: '', password: '', mgrType: 0
-})
+}
+const form = reactive({ ...emptyForm })
 const fileInput = ref(null)
 const error = ref('')
 const submitting = ref(false)
+const loading = ref(false), loaded = ref(false), loadError = ref(false)
+let version = 0
 
-onMounted(async () => {
-  if (id.value) {
-    try {
-      const prefix = type.value === 'mgr' ? 'admin' : type.value
-      const r = await api(`/admin/${type.value}/detail`, { id: id.value })
-      if (!r) { error.value = '记录不存在'; return }
+async function loadRecord() {
+  const request = ++version
+  const recordType = type.value, recordId = id.value
+  loading.value = true
+  loaded.value = false
+  loadError.value = false
+  error.value = ''
+  Object.assign(form, emptyForm)
+  if (fileInput.value) fileInput.value.value = ''
+  try {
+    if (!['meet', 'news', 'mgr'].includes(recordType)) throw new Error('记录类型无效，请从管理列表重新进入。')
+    if (recordId) {
+      const prefix = recordType === 'mgr' ? 'admin' : recordType
+      const r = await api(`/admin/${recordType}/detail`, { id: recordId })
+      if (request !== version) return
+      if (!r) throw new Error('记录不存在，请返回列表重新选择。')
       const obj = parseJson(r[prefix + 'Obj'], {})
       form.title = r[prefix + 'Title'] || r[prefix + 'Name'] || ''
       form.cateId = r[prefix + 'CateId'] || 1
@@ -182,51 +199,68 @@ onMounted(async () => {
         form.phone = r.adminPhone || ''
         form.mgrType = r.adminType ?? 0
       }
-    } catch { error.value = '数据加载失败，请刷新页面后重试' }
+    }
+    loaded.value = true
+  } catch (e) {
+    if (request === version) { error.value = e.message; loadError.value = true }
+  } finally {
+    if (request === version) loading.value = false
   }
-})
+}
+watch([type, id], loadRecord, { immediate: true })
+onBeforeUnmount(() => { version++ })
 
 async function handleSave() {
+  if (submitting.value || loading.value || !loaded.value) return
+  // Snapshot both the record identity and draft before upload/detail requests.
+  const request = version
+  const recordType = type.value, recordId = id.value
+  const draft = { ...form }
+  const categoryNames = [...cats.value]
+  const file = fileInput.value?.files?.[0]
   error.value = ''
   submitting.value = true
   try {
-    let input = { ...form }
+    let input = { ...draft }
 
-    if (type.value === 'mgr') {
+    if (recordType === 'mgr') {
       input = {
-        name: form.title,
-        desc: form.desc,
-        phone: form.phone,
-        type: Number(form.mgrType),
-        ...(id.value ? { id: id.value } : {})
+        name: draft.title,
+        desc: draft.desc,
+        phone: draft.phone,
+        type: Number(draft.mgrType),
+        ...(recordId ? { id: recordId } : {})
       }
-      if (form.password) input.password = form.password
+      if (draft.password) input.password = draft.password
       else delete input.password
     } else {
-      let url = form.cover
-      const file = fileInput.value?.files?.[0]
+      let url = draft.cover
       if (file) url = await uploadFile(file)
+      if (request !== version) return
       if (!url) throw new Error('请填写封面地址或上传图片')
 
-      const oldObj = id.value ? parseJson((await api(`/admin/${type.value}/detail`, { id: id.value }))[type.value + 'Obj'], {}) : {}
+      const previous = recordId ? await api(`/admin/${recordType}/detail`, { id: recordId }) : null
+      if (request !== version) return
+      if (recordId && !previous) throw new Error('记录已不存在，请返回列表核对后再操作。')
+      const oldObj = recordId ? parseJson(previous[recordType + 'Obj'], {}) : {}
 
-      if (type.value === 'meet') {
-        const times = form.time.split('\n').map(s => s.trim()).filter(Boolean)
+      if (recordType === 'meet') {
+        const times = draft.time.split('\n').map(s => s.trim()).filter(Boolean)
         if (!times.length || times.length > 15) throw new Error('请填写 1–15 个预约时段')
         const values = {
           ...oldObj,
           cover: [url],
           time: times.map(title => ({ title })),
-          tag: form.tag.split(/[,，]/).map(s => s.trim()).filter(Boolean),
-          desc: parseContent(form.desc, form.descImages, oldObj.desc)
+          tag: draft.tag.split(/[,，]/).map(s => s.trim()).filter(Boolean),
+          desc: parseContent(draft.desc, draft.descImages, oldObj.desc)
         }
         input = {
-          title: form.title,
-          cateId: Number(form.cateId),
-          cateName: cats.value[Number(form.cateId) - 1],
-          order: Number(form.order),
-          maxCnt: Number(form.maxCnt),
-          ...(id.value ? { id: id.value } : {}),
+          title: draft.title,
+          cateId: Number(draft.cateId),
+          cateName: categoryNames[Number(draft.cateId) - 1],
+          order: Number(draft.order),
+          maxCnt: Number(draft.maxCnt),
+          ...(recordId ? { id: recordId } : {}),
           forms: JSON.stringify([
             { mark: 'cover', title: '封面图', type: 'image', val: JSON.stringify(values.cover) },
             { mark: 'time', title: '预约时段设置', type: 'rows', val: JSON.stringify(values.time) },
@@ -239,15 +273,15 @@ async function handleSave() {
         const values = {
           ...oldObj,
           cover: [url],
-          desc: form.desc,
-          content: parseContent(form.content, form.contentImages, oldObj.content)
+          desc: draft.desc,
+          content: parseContent(draft.content, draft.contentImages, oldObj.content)
         }
         input = {
-          title: form.title,
-          cateId: Number(form.cateId),
-          cateName: cats.value[Number(form.cateId) - 1],
-          order: Number(form.order),
-          ...(id.value ? { id: id.value } : {}),
+          title: draft.title,
+          cateId: Number(draft.cateId),
+          cateName: categoryNames[Number(draft.cateId) - 1],
+          order: Number(draft.order),
+          ...(recordId ? { id: recordId } : {}),
           forms: JSON.stringify([
             { mark: 'desc', title: '简介', type: 'textarea', val: values.desc },
             { mark: 'content', title: '详细内容', type: 'content', val: JSON.stringify(values.content) },
@@ -258,13 +292,18 @@ async function handleSave() {
       }
     }
 
-    await api(`/admin/${type.value}/${id.value ? 'edit' : 'insert'}`, input)
+    if (request !== version) return
+    await api(`/admin/${recordType}/${recordId ? 'edit' : 'insert'}`, input)
+    if (request !== version) return
     toast('已保存')
-    router.push(type.value === 'meet' ? '/admin/meets' : type.value === 'news' ? '/admin/news' : '/admin/managers')
+    router.push(recordType === 'meet' ? '/admin/meets' : recordType === 'news' ? '/admin/news' : '/admin/managers')
   } catch (e) {
-    error.value = e.message
+    if (request === version) error.value = e.message
   } finally {
     submitting.value = false
   }
 }
 </script>
+<style scoped>
+.form-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+</style>

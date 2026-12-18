@@ -78,13 +78,9 @@ async function loadData() {
 }
 
 async function doAction(action, body) {
-  try {
-    await api(`/admin/news/${action}`, body)
-    toast('操作完成')
-    await loadData()
-  } catch (e) {
-    toast(e && e.message ? e.message : '操作失败，请重试')
-  }
+  await api(`/admin/news/${action}`, body)
+  toast('操作完成')
+  await loadData()
 }
 
 function toggleStatus(x) { doAction('status', { id: x.newsId, status: Number(x.newsStatus) === 1 ? 0 : 1 }) }

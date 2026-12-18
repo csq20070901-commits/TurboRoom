@@ -1,6 +1,6 @@
 <template>
-  <button class="robot-fab" type="button" aria-label="打开 TurboRoom AI 助手" @click="goAi">
-    <span class="robot-bubble">我是 Turbo 小助手，点我直接问～</span>
+  <button ref="trigger" class="robot-fab" :class="{ 'has-reply': completedConversation }" type="button" :aria-expanded="panelOpen" aria-controls="turboroom-floating-chat" :aria-label="completedConversation ? replyText : '打开 TurboRoom AI 助手'" @click="goAi">
+    <span class="robot-bubble" role="status" aria-live="polite">{{ completedConversation ? replyText : '我是 Turbo 小助手，点我直接问～' }}</span><span v-if="completedConversation" class="reply-dot" aria-hidden="true"></span>
     <span class="robot-sparks" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="robot-body" aria-hidden="true">
       <svg class="robot-svg" viewBox="0 0 96 120" aria-hidden="true" focusable="false">
@@ -38,15 +38,26 @@
     </span>
     <span class="robot-shadow" aria-hidden="true"></span>
   </button>
+  <SuspendedAiChat v-if="panelOpen" @close="closePanel" />
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+const SuspendedAiChat = defineAsyncComponent(() => import('./SuspendedAiChat.vue'))
+import { useAiConversation } from '../composables/useAiConversation'
 
-const router = useRouter()
+const route = useRoute()
+const panelOpen = ref(false)
+const trigger = ref(null)
+const { completedConversation, openCompletedConversation } = useAiConversation()
+const replyText = computed(() => completedConversation.value?.kind === 'recommend' ? '场地推荐已完成，点我查看结果～' : '你的回答已准备好，点我查看吧～')
 
+function closePanel() { panelOpen.value = false; nextTick(() => trigger.value?.focus()) }
+watch(() => route.fullPath, () => { panelOpen.value = false })
 function goAi() {
-  router.push('/ai')
+  openCompletedConversation()
+  panelOpen.value = !panelOpen.value
 }
 </script>
 
@@ -269,4 +280,7 @@ function goAi() {
     animation-iteration-count: 1;
   }
 }
+.has-reply .robot-bubble{animation:none;opacity:1;transform:none;pointer-events:auto}
+.reply-dot{position:absolute;top:0;right:4px;width:13px;height:13px;border:3px solid #fff;border-radius:50%;background:#e2574c;z-index:2}
+@media(max-width:760px){.has-reply .robot-bubble{display:block;width:min(230px,calc(100vw - 120px));font-size:14px;line-height:1.6}}
 </style>

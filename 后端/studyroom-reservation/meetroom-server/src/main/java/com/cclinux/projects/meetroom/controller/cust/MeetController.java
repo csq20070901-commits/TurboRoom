@@ -33,6 +33,7 @@ public class MeetController extends BaseMyCustController {
 
     @Resource(name = "MeetRoomMeetService")
     MeetService meetService;
+    @Resource private com.cclinux.projects.meetroom.service.cust.BookingEngine bookingEngine;
 
     @LoginIgnore
     @RequestMapping(value = "/meet/view")
@@ -90,6 +91,8 @@ public class MeetController extends BaseMyCustController {
                 "meetId:must|id|name=id",
                 "day:must|string|name=日期",
                 "time:must|string|name=时段",
+                "requestId:string|max=64|name=请求号",
+                "seatNo:int|name=座位编号",
                 "forms:string|name=表单",
                 "obj:string|name=表单",
         };
@@ -103,9 +106,8 @@ public class MeetController extends BaseMyCustController {
         String forms = MapUtil.getStr(input, "forms");
         String obj = MapUtil.getStr(input, "obj");
 
-        meetService.meetJoin(userId, meetId, day, time, forms, obj);
-
-        return ApiResult.success();
+        long bookingId = bookingEngine.reserve(userId, meetId, day, time, forms, obj, MapUtil.getStr(input,"requestId"),MapUtil.getInt(input,"seatNo",0));
+        return ApiResult.success(MapUtil.of("bookingId", bookingId));
     }
 
     @RequestMapping(value = "/meet/my/join/cancel")

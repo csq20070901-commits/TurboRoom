@@ -49,7 +49,9 @@ export function getRichContent(value) {
 }
 
 export function statusText(r) {
-  return Number(r.meetJoinStatus) === 0 ? '已取消'
+  return Number(r.meetJoinStatus) === 2 ? '已完成'
+    : Number(r.meetJoinStatus) === 3 ? '未签到已释放'
+    : Number(r.meetJoinStatus) === 0 ? '已取消'
     : Number(r.meetJoinIsCheck) === 1 ? '已签到'
     : '待签到'
 }

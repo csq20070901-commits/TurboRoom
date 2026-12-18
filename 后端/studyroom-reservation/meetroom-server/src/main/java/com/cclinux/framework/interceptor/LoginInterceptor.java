@@ -20,13 +20,14 @@ import javax.servlet.http.HttpServletResponse;
 
 @Component
 public class LoginInterceptor extends HandlerInterceptorAdapter {
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.jdbc.core.JdbcTemplate db;
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         // 路由不存在
         String uri = request.getRequestURI();
-        if (StrUtil.equals(uri, "/error")) throw new AppException("页面不存在");
+        if (StrUtil.equals(uri, "/error")) throw new AppException("route not found");
 
         LoginIgnore loginAnnotation;
 
@@ -36,7 +37,7 @@ public class LoginInterceptor extends HandlerInterceptorAdapter {
             DemoShow demoAnnotation;
             demoAnnotation = ((HandlerMethod) handler).getMethodAnnotation(DemoShow.class);
             if (ObjectUtil.isNotEmpty(demoAnnotation) && AppConfig.IS_DEMO) {
-                throw new AppException("当前为演示模式，管理端操作仅作展示，不会实际生效");
+                throw new AppException("本系统仅为体验演示，后台管理提交的操作均不生效！如有需要请联系作者微信cclinux0730");
             }
 
         } else {
@@ -53,6 +54,7 @@ public class LoginInterceptor extends HandlerInterceptorAdapter {
             } else {
 
                 //  未登录状态
+                logger.info("### USER ID            : {}", 0);
                 request.setAttribute("userId", 0);
 
             }
@@ -65,21 +67,44 @@ public class LoginInterceptor extends HandlerInterceptorAdapter {
                 long id = login.getId();
 
                 if (sub.equals("cust")) {
-                    request.setAttribute("userId", id);
-                } else if (sub.equals("admin")) {
-                    request.setAttribute("adminId", id);
-                } else if (sub.equals("work")) {
-                    request.setAttribute("workId", id);
-                }
-            }
 
-            // 管理端接口仅允许管理员身份访问，防止学生 token 越权调用 /admin/**
-            if (ObjectUtil.isNull(loginAnnotation) && StrUtil.contains(uri, "/admin/")
-                    && request.getAttribute("adminId") == null) {
-                throw new AppException("登录已失效，请重新登录", AppCode.ERROR_TOKEN);
+                    request.setAttribute("userId", id);
+                    logger.info("### USER ID            : {}", id);
+
+                } else if (sub.equals("admin")) {
+
+                    request.setAttribute("adminId", id);
+                    logger.info("### ADMIN ID           : {}", id);
+
+                } else if (sub.equals("work")) {
+
+                    request.setAttribute("workId", id);
+                    logger.info("### WORK ID            : {}", id);
+                }
             }
         }
 
+        // Enforce route roles on the server; the client-supplied role must match the JWT.
+        HandlerMethod method = (HandlerMethod)handler;
+        if (loginAnnotation == null) {
+            boolean adminRoute = method.getBeanType().getPackage().getName().contains(".controller.admin");
+            String role = request.getHeader("sub");
+            if (adminRoute && !"admin".equals(role)) throw new AppException("需要管理员权限", AppCode.ERROR_TOKEN);
+            long principal = JWTHelper.getToken(request.getHeader("token")).getId();
+            String table = "admin".equals(role) ? "meetroom_admin" : "meetroom_user";
+            String prefix = "admin".equals(role) ? "ADMIN" : "USER";
+            if (db.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE " + prefix + "_ID=? AND " + prefix + "_STATUS=1", Integer.class, principal) != 1)
+                throw new AppException("账号不可用，请重新登录", AppCode.ERROR_TOKEN);
+            if ("admin".equals(role)) {
+                Long version=JWTHelper.getTokenData(request.getHeader("token")).getLong("authVersion",0L);
+                Long current=db.queryForObject("SELECT auth_version FROM meetroom_admin WHERE ADMIN_ID=?",Long.class,principal);
+                if(!java.util.Objects.equals(version,current)) throw new AppException("登录已失效，请重新登录", AppCode.ERROR_TOKEN);
+                int type=db.queryForObject("SELECT ADMIN_TYPE FROM meetroom_admin WHERE ADMIN_ID=?",Integer.class,principal);
+                if(type==9 && uri.contains("/admin/mgr/") && !uri.endsWith("/pwd")) throw new AppException("无权管理员工账号");
+            }
+            boolean sharedAi = uri.contains("/ai/");
+            if (!adminRoute && !sharedAi && !"cust".equals(role)) throw new AppException("需要学生账号", AppCode.ERROR_TOKEN);
+        }
         return true;
     }
 
@@ -88,37 +113,37 @@ public class LoginInterceptor extends HandlerInterceptorAdapter {
         String token = request.getHeader("token");
         String sub = request.getHeader("sub");
 
-        // 技术原因只写日志，返回给用户的是友好提示
-        String techMsg = "";
+        String errMsg = "";
 
         if (StrUtil.isEmpty(token))
-            techMsg = "token is null";
+            errMsg = "token is null";
         else if (StrUtil.isEmpty(sub))
-            techMsg = "header's sub is empty";
+            errMsg = "header's sub is empty";
         else if (!JWTHelper.check(token))
-            techMsg = "token check error";
+            errMsg = "token check error";
         else {
             String tokenSub = JWTHelper.getSub(token);
 
             if (StrUtil.isEmpty(tokenSub))
-                techMsg = "token's sub is empty";
+                errMsg = "token's sub is empty";
             else if (!tokenSub.equals(sub))
-                techMsg = "sub verify error";
+                errMsg = "sub verify error";
         }
 
-        // AOP无法在拦截器前输出日志（不打印 token 等敏感信息）
+        // AOP无法在拦截器前输出日志
         logger.info("========================================== Start ==========================================");
         logger.info("URL            : {}", request.getRequestURL().toString());
+        // Never log authentication tokens.
         logger.info("Header(sub)    : {}", sub);
         logger.info("HTTP Method    : {}", request.getMethod());
         logger.info("IP             : {}", request.getRemoteAddr());
-        if (StrUtil.isNotEmpty(techMsg)) {
-            logger.info("Response Args  : {}", "{\"msg\":" + techMsg + ",\"code\":" + AppCode.ERROR_TOKEN + "}");
+        if (StrUtil.isNotEmpty(errMsg)) {
+            logger.info("Response Args  : {}", "{\"msg\":" + errMsg + ",\"code\":" + AppCode.ERROR_TOKEN + "}");
         }
 
         logger.info("=========================================== End ===========================================");
 
-        return StrUtil.isNotEmpty(techMsg) ? "登录已失效，请重新登录" : "";
+        return errMsg;
 
     }
 

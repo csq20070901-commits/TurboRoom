@@ -8,6 +8,10 @@ export default defineConfig({
     port: 3000,
     allowedHosts: ['.trycloudflare.com'],
     proxy: {
+      '/pic': {
+        target: process.env.API_TARGET || 'http://127.0.0.1:8888',
+        changeOrigin: true
+      },
       '/meetroom': {
         target: process.env.API_TARGET || 'http://127.0.0.1:8888',
         changeOrigin: true

@@ -8,8 +8,8 @@
       <input v-model="search" placeholder="搜索预约号 / 姓名 / 手机号">
       <select v-model="check">
         <option value="">全部订单状态</option>
-        <option value="0">待处理</option>
-        <option value="1">已完成</option>
+        <option value="0">未签到</option>
+        <option value="1">已签到</option>
       </select>
       <button class="primary">查询</button>
     </form>
@@ -36,8 +36,8 @@
             <td>{{ x.meetJoinDay }}<br>{{ x.meetJoinTime }}</td>
             <td>
               <div class="actions">
-                <button @click="toggleCheck(x)">{{ Number(x.meetJoinIsCheck) === 1 ? '撤销完成' : '完成订单' }}</button>
-                <button class="danger" @click="handleDeleteJoin(x)">删除</button>
+                <span v-if="Number(x.meetJoinIsCheck) === 1">已签到</span>
+                <button v-if="Number(x.meetJoinStatus) === 1 && Number(x.meetJoinIsCheck) !== 1" class="danger" @click="handleDeleteJoin(x)">取消预约</button>
               </div>
             </td>
           </tr>
@@ -57,7 +57,7 @@
       </form>
       <div class="actions">
         <button @click="handlePrint">打印当前页</button>
-        <button class="danger" @click="handleClear">清空该场地所有预约</button>
+        <p class="muted">历史预约和状态事件会保留，用于审计与统计。</p>
       </div>
     </div>
   </div>
@@ -68,7 +68,7 @@ import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api/request'
 import { useToast } from '../../composables/useToast'
-import { parseJson, exportDownload } from '../../composables/useHelpers'
+import { parseJson, exportDownload, statusText } from '../../composables/useHelpers'
 import AppPagination from '../../components/AppPagination.vue'
 
 const route = useRoute()
@@ -88,7 +88,7 @@ const exportStart = ref('')
 const exportEnd = ref('')
 
 function getJoinStatus(x) {
-  return Number(x.meetJoinStatus) === 0 ? '已取消' : Number(x.meetJoinIsCheck) === 1 ? '已完成' : '待处理'
+  return statusText(x)
 }
 function getJoinValue(record, mark) {
   return parseJson(record.meetJoinForms, []).find(x => x.mark === mark)?.val || ''
@@ -123,17 +123,10 @@ async function handleScan() {
   } catch (e) { toast(e.message) }
 }
 
-async function toggleCheck(x) {
-  try {
-    await api('/admin/meet/join/check', { meetJoinId: x.meetJoinId, flag: Number(x.meetJoinIsCheck) === 1 ? 0 : 1 })
-    await loadData()
-  } catch (e) { toast(e.message) }
-}
-
 async function handleDeleteJoin(x) {
-  if (!confirm('删除该预约？')) return
+  if (!confirm('取消该预约并释放名额？')) return
   try {
-    await api('/admin/meet/join/del', { meetJoinId: x.meetJoinId })
+    await api('/admin/meet/join/cancel', { id: x.meetJoinId })
     await loadData()
   } catch (e) { toast(e.message) }
 }

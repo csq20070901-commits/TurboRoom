@@ -5,6 +5,9 @@ import com.cclinux.framework.annotation.LoginIgnore;
 import com.cclinux.framework.core.domain.ApiResult;
 import com.cclinux.framework.validate.DataCheck;
 import com.cclinux.projects.meetroom.service.cust.PassportService;
+import com.cclinux.projects.meetroom.service.admin.AdminCaptchaService;
+import com.cclinux.framework.exception.AppException;
+import javax.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -55,6 +58,16 @@ public class PassportController extends BaseMyCustController {
         return ApiResult.success(MapUtil.of("token", token));
     }
 
+    @Resource
+    private AdminCaptchaService captchaService;
+
+    @LoginIgnore
+    @RequestMapping(value = "/passport/captcha")
+    public ApiResult captcha(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return ApiResult.success(captchaService.create());
+    }
+
     @LoginIgnore
     @RequestMapping(value = "/passport/login")
     public ApiResult login(@RequestBody Map<String, Object> input) {
@@ -63,8 +76,14 @@ public class PassportController extends BaseMyCustController {
         String[] RULES = {
                 "account:must|string|name=用户名",
                 "password:must|string|name=密码",
+                "captchaId:must|string|len=32|name=验证码标识",
+                "captchaCode:must|string|min=1|max=10|name=验证码",
         };
         DataCheck.check(input, RULES);
+
+        if (!captchaService.consume(MapUtil.getStr(input, "captchaId"), MapUtil.getStr(input, "captchaCode"))) {
+            throw new AppException("验证码错误或已过期，请刷新后重试");
+        }
 
         // 业务
         String account = MapUtil.getStr(input, "account");

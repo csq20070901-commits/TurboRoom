@@ -19,6 +19,8 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @TableName("meetroom_meet_join")
 public class MeetJoinModel extends BaseModel {
+    @TableField("seat_no")
+    private Integer seatNo;
     /**
      * 状态
      */

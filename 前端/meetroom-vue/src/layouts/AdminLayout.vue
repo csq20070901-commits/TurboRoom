@@ -37,6 +37,8 @@
           :key="item.label"
           :to="item.to"
           class="admin-menu__item"
+          active-class=""
+          exact-active-class=""
           :class="{ 'is-active': isActive(item) }"
           :aria-current="isActive(item) ? 'page' : undefined"
           @click="closeSidebar"
@@ -131,6 +133,7 @@
       </main>
     </div>
   </div>
+  <AiRobotFab v-if="!isLogin && route.name !== 'AdminAiAssistant' && userStore.admin" />
 </template>
 
 <script setup>
@@ -138,6 +141,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { useAdminActivity } from '../composables/useAdminActivity'
+import AiRobotFab from '../components/AiRobotFab.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -174,9 +178,8 @@ const navItems = [
   },
   {
     label: 'AI 助手',
-    to: '/ai',
-    matches: [],
-    external: true,
+    to: '/admin/ai',
+    matches: ['AdminAiAssistant'],
     icon: 'M12 4l1.6 4.9 4.9 1.6-4.9 1.6L12 17l-1.6-4.9-4.9-1.6 4.9-1.6L12 4ZM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z'
   },
   {
@@ -186,16 +189,16 @@ const navItems = [
     icon: 'M16 19v-1.5A3.5 3.5 0 0 0 12.5 14h-5A3.5 3.5 0 0 0 4 17.5V19M10 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM17 11a2.6 2.6 0 1 0-1.2-4.9M20 19v-1.4a3.4 3.4 0 0 0-2.5-3.3'
   },
   {
+    label: '资源运营与知识库',
+    to: '/admin/operations',
+    matches: ['AdminOperations'],
+    icon: 'M4 4v16h16M8 15v-4M13 15V8M18 15V6'
+  },
+  {
     label: '数据统计看板',
     to: '/admin',
     matches: ['AdminDashboard'],
     icon: 'M4 4v15a1 1 0 0 0 1 1h15M8.5 15v-4M13 15V8M17.5 15v-6'
-  },
-  {
-    label: 'AI 测试中心',
-    to: '/admin/aitest',
-    matches: ['AdminAiTest'],
-    icon: 'M9 3h6M10 3v5.3L4.7 17a2 2 0 0 0 2.4 2.9L12 17.5l4.9 2.4a2 2 0 0 0 2.4-2.9L14 8.3V3M7.5 14h9'
   },
   {
     label: '系统设置',
@@ -207,9 +210,15 @@ const navItems = [
 
 const breadcrumbs = computed(() => {
   switch (route.name) {
+    case 'AdminOperations': return ['资源运营与知识库']
     case 'AdminDashboard': return ['数据统计看板']
+    case 'AdminAiAssistant': return ['AI 助手']
     case 'AdminMeets': return ['自习场地管理']
-    case 'AdminEdit': return route.query.type === 'news' ? ['校园公告管理', '编辑公告'] : ['自习场地管理', '编辑场地']
+    case 'AdminEdit': {
+      const action = route.query.id ? '编辑' : '新增'
+      if (route.query.type === 'mgr') return ['系统设置', '管理员管理', action + '管理员']
+      return route.query.type === 'news' ? ['校园公告管理', action + '公告'] : ['自习场地管理', action + '场地']
+    }
     case 'AdminDays': return ['自习场地管理', '开放日期']
     case 'AdminOrders': return ['预约订单管理']
     case 'AdminJoins': return ['预约订单管理', '预约名单']
@@ -218,7 +227,6 @@ const breadcrumbs = computed(() => {
     case 'AdminUserDetail': return ['用户管理', '用户详情']
     case 'AdminManagers': return ['系统设置', '管理员管理']
     case 'AdminSetup': return ['系统设置']
-    case 'AdminAiTest': return ['AI 测试中心']
     case 'AdminPassword': return ['系统设置', '修改密码']
     default: return []
   }
@@ -226,6 +234,7 @@ const breadcrumbs = computed(() => {
 
 function isActive(item) {
   if (route.name === 'AdminEdit') {
+    if (route.query.type === 'mgr') return item.to === '/admin/setup'
     return route.query.type === 'news' ? item.to === '/admin/news' : item.to === '/admin/meets'
   }
   return item.matches.includes(route.name)

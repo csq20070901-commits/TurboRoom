@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-14",
+  "backup": "C:/传智杯/TurboRoom-验证码修改前备份-20261214",
+  "files": [
+    "后端/studyroom-reservation/meetroom-server/src/main/resources/db/migration/V13__admin_captcha.sql",
+    "后端/studyroom-reservation/meetroom-server/src/main/java/com/cclinux/projects/meetroom/service/admin/AdminCaptchaService.java",
+    "后端/studyroom-reservation/meetroom-server/src/main/java/com/cclinux/projects/meetroom/controller/admin/AdminHomeController.java",
+    "前端/meetroom-vue/src/views/admin/AdminLogin.vue",
+    "后端/studyroom-reservation/meetroom-server/src/test/java/com/cclinux/projects/meetroom/service/admin/AdminCaptchaServiceTest.java",
+    "deploy/test_reliability.py",
+    "前端/meetroom-vue/tests/captcha.spec.js",
+    "前端/meetroom-vue/src/views/student/LoginView.vue",
+    "后端/studyroom-reservation/meetroom-server/src/main/java/com/cclinux/projects/meetroom/controller/cust/PassportController.java",
+    "后端/studyroom-reservation/meetroom-server/src/test/java/com/cclinux/projects/meetroom/service/admin/LoginCaptchaGuardTest.java",
+    "deploy/登录验证码说明.md",
+    "README.md",
+    "deploy/验证码修改文件清单.json",
+    "deploy/验证码验收记录.md"
+  ]
+}

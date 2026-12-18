@@ -2,6 +2,8 @@ package com.cclinux.framework.config;
 
 import com.cclinux.framework.interceptor.LoginInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import java.nio.file.Paths;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.method.HandlerTypePredicate;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -21,6 +23,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Autowired
     private LoginInterceptor loginInterceptor;
 
+    @Value("${upload.path}")
+    private String uploadPath;
+
     /**
      * 设置拦截器
      */
@@ -38,6 +43,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
      */
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // Uploaded images take precedence; bundled demo images are available in the jar.
+        String uploads = Paths.get(uploadPath).toAbsolutePath().normalize().toUri().toString();
+        if (!uploads.endsWith("/")) uploads += "/";
+        registry.addResourceHandler("/pic/**")
+                .addResourceLocations(uploads, "classpath:/static/pic/");
         registry.addResourceHandler("/**")
                 .addResourceLocations("classpath:/static/");
     }

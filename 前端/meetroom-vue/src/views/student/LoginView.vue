@@ -51,6 +51,18 @@
         </div>
       </div>
 
+      <div class="auth-field">
+        <label class="auth-label" for="user-captcha">验证码 <span class="req">*</span></label>
+        <div class="captcha-row">
+          <input id="user-captcha" v-model="form.captchaCode" name="captchaCode" class="auth-input captcha-input" required minlength="5" maxlength="5" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="请输入验证码" :disabled="submitting || captchaLoading || !form.captchaId">
+          <button type="button" class="captcha-refresh" :disabled="captchaLoading || submitting" aria-label="刷新验证码" @click="loadCaptcha">
+            <img v-if="captchaImage" :src="captchaImage" alt="图形验证码" width="160" height="52">
+            <span v-else>{{ captchaLoading ? '加载中…' : '点击重试' }}</span>
+          </button>
+        </div>
+        <p class="captcha-hint" aria-live="polite">{{ captchaError || '大小写字母与数字混合，输入不区分大小写；2 分钟有效。' }}</p>
+      </div>
+
       <div class="auth-row">
         <label class="auth-check">
           <input type="checkbox" v-model="remember">
@@ -58,7 +70,7 @@
         </label>
       </div>
 
-      <button type="submit" class="auth-submit" :disabled="submitting">
+      <button type="submit" class="auth-submit" :disabled="submitting || captchaLoading || !form.captchaId">
         {{ submitting ? '登录中...' : '登录' }}
       </button>
     </form>
@@ -79,7 +91,7 @@ const REMEMBER_KEY = 'turboroom.remember.account'
 const router = useRouter()
 const userStore = useUserStore()
 
-const form = reactive({ account: '', password: '' })
+const form = reactive({ account: '', password: '', captchaId: '', captchaCode: '' })
 const error = ref('')
 const submitting = ref(false)
 const showPassword = ref(false)
@@ -103,16 +115,42 @@ function persistRemember() {
   } catch {}
 }
 
+const captchaImage = ref('')
+const captchaLoading = ref(false)
+const captchaError = ref('')
+
+async function loadCaptcha() {
+  if (captchaLoading.value) return
+  captchaLoading.value = true
+  captchaError.value = ''
+  captchaImage.value = ''
+  form.captchaId = ''
+  form.captchaCode = ''
+  try {
+    const r = await api('/passport/captcha', {})
+    if (!r?.captchaId || !r?.image?.startsWith('data:image/png;base64,')) throw new Error('验证码加载失败，请点击重试')
+    form.captchaId = r.captchaId
+    captchaImage.value = r.image
+  } catch (e) {
+    captchaError.value = e.message || '验证码加载失败，请点击重试'
+  } finally {
+    captchaLoading.value = false
+  }
+}
+onMounted(loadCaptcha)
+
 async function handleLogin() {
+  if (submitting.value || captchaLoading.value || !form.captchaId) return
   error.value = ''
   submitting.value = true
   try {
-    const result = await api('/passport/login', { account: form.account, password: form.password })
+    const result = await api('/passport/login', form)
     userStore.login('cust', result.token)
     persistRemember()
     router.push('/home')
   } catch (e) {
     error.value = e.message
+    await loadCaptcha()
     await nextTick()
     errorRef.value?.focus()
   } finally {
@@ -120,3 +158,14 @@ async function handleLogin() {
   }
 }
 </script>
+
+<style scoped>
+.captcha-row { display: flex; gap: 12px; align-items: center; }
+.captcha-input { flex: 1; min-width: 0; text-transform: none; }
+.captcha-refresh { width: 160px; height: 52px; flex-shrink: 0; padding: 0; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 10px; background: #eff6ff; color: #2563eb; cursor: pointer; }
+.captcha-refresh img { display: block; width: 100%; height: 100%; }
+.captcha-refresh:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.captcha-refresh:disabled { cursor: wait; opacity: .65; }
+.captcha-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: #64748b; }
+@media (max-width: 400px) { .captcha-row { gap: 8px; } .captcha-refresh { width: 120px; } }
+</style>

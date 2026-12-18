@@ -19,6 +19,8 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @TableName("meetroom_meet")
 public class MeetModel extends BaseModel {
+    @TableField("seat_mode")
+    private Boolean seatMode;
     /**
      * 状态
      */

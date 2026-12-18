@@ -1,0 +1,2 @@
+ALTER TABLE meetroom_ai_quota ADD COLUMN minute_start BIGINT NOT NULL DEFAULT 0,
+ ADD COLUMN minute_count INT NOT NULL DEFAULT 0;

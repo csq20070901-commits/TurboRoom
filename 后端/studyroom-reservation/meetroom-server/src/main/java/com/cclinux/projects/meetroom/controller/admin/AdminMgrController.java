@@ -149,7 +149,7 @@ public class AdminMgrController extends BaseMyAdminController {
     }
 
     @RequestMapping(value = "/admin/mgr/detail")
-    public ApiResult getMgrDetail(@RequestBody Map<String, Object> input) {
+    public ApiResult getMgrDetail(@RequestBody Map<String, Object> input, @RequestAttribute long adminId) {
 
         // 数据校验
         String[] RULES = {
@@ -160,7 +160,7 @@ public class AdminMgrController extends BaseMyAdminController {
         // 业务
         long id = MapUtil.getLong(input, "id");
 
-        return ApiResult.success(adminMgrService.getMgrDetail(id));
+        return ApiResult.success(adminMgrService.getMgrDetail(id, adminId));
     }
 
     private AdminModel inputToAdmin(Map<String, Object> input) {

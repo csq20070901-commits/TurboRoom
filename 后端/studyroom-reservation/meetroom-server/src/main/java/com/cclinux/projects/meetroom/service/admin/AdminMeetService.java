@@ -25,14 +25,15 @@ import com.cclinux.projects.meetroom.model.MeetJoinModel;
 import com.cclinux.projects.meetroom.model.MeetModel;
 import com.cclinux.projects.meetroom.service.cust.MeetService;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.time.LocalDate;
 import java.util.*;
 
 
 @Service("MeetRoomAdminMeetService")
 public class AdminMeetService extends BaseMyAdminService {
+    @Resource private com.cclinux.projects.meetroom.service.cust.BookingEngine bookingEngine;
 
 
     @Resource(name = "MeetRoomMeetMapper")
@@ -44,11 +45,15 @@ public class AdminMeetService extends BaseMyAdminService {
     @Resource(name = "MeetRoomMeetService")
     private MeetService meetService;
 
+    @Resource private VenueScheduleGuard scheduleGuard;
+
 
     /**
      * 添加场地
      */
     public long insertMeet(MeetModel meet) {
+        scheduleGuard.validateSlots(meet.getMeetObj());
+        if(meet.getMeetMaxCnt()<1 || meet.getMeetMaxCnt()>10000)appError("人数上限须为1至10000");
         meet.setMeetId(null);
         meet.setMeetStatus(MeetModel.STATUS.NORMAL);
         meet.setMeetVouch(0);
@@ -62,10 +67,13 @@ public class AdminMeetService extends BaseMyAdminService {
     /**
      * 修改场地
      */
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void editMeet(MeetModel meet) {
         if (ObjectUtil.isNull(meet.getMeetId()) || meet.getMeetId() <= 0)
             appError("场地不存在");
 
+        scheduleGuard.lock(meet.getMeetId());
+        scheduleGuard.validateChange(meet.getMeetId(),meet.getMeetMaxCnt(),meet.getMeetObj());
         MeetModel old = meetMapper.getOne(meet.getMeetId());
         if (ObjectUtil.isNull(old)) appError("场地不存在");
 
@@ -84,16 +92,31 @@ public class AdminMeetService extends BaseMyAdminService {
     /**
      * 设置可预约日期
      */
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void setMeetDays(long meetId, String days) {
+        SortedSet<String> normalized = new TreeSet<>();
         try {
-            JSONUtil.parseArray(days);
+            if (days == null || !days.trim().startsWith("[")) throw new IllegalArgumentException();
+            JSONArray dates = JSONUtil.parseArray(days);
+            for (Object value : dates) {
+                if (!(value instanceof String) || !((String) value).matches("\\d{4}-\\d{2}-\\d{2}")) {
+                    throw new IllegalArgumentException();
+                }
+                // ISO parsing rejects impossible dates, including non-leap February 29.
+                normalized.add(LocalDate.parse((String) value).toString());
+            }
         } catch (Exception e) {
-            appError("日期数据格式不正确");
+            appError("请填写有效的 YYYY-MM-DD 日期列表");
         }
+        if (meetMapper.getOne(meetId) == null) appError("场地不存在");
+        scheduleGuard.lock(meetId);
+        scheduleGuard.validateDays(meetId,normalized);
+        // Manual dates take over until an administrator re-enables the recurring rule.
+        scheduleGuard.disableRule(meetId);
 
         UpdateWhere<MeetModel> uw = new UpdateWhere<>();
         uw.eq("MEET_ID", meetId);
-        uw.set("MEET_DAYS", days);
+        uw.set("MEET_DAYS", JSONUtil.toJsonStr(normalized));
         meetMapper.edit(uw);
     }
 
@@ -135,6 +158,7 @@ public class AdminMeetService extends BaseMyAdminService {
                     break;
                 }
                 case "sort": {
+                    logger.info("SortVal" + sortVal);
                     where.fmtOrderBySort(sortVal, "");
                     break;
                 }
@@ -192,6 +216,7 @@ public class AdminMeetService extends BaseMyAdminService {
                     break;
                 }
                 case "sort": {
+                    logger.info("SortVal" + sortVal);
                     where.fmtOrderBySort(sortVal, "");
                     break;
                 }
@@ -210,20 +235,20 @@ public class AdminMeetService extends BaseMyAdminService {
     /**
      * 删除场地（连同其预约记录）
      */
-    @Transactional
     public void delMeet(long id) {
-        meetMapper.delete(id);
+        appError("请停用场地以保留历史预约，不能物理删除场地");
+        /* meetMapper.delete(id);
 
         Where<MeetJoinModel> whereJoin = new Where<>();
         whereJoin.eq("MEET_JOIN_MEET_ID", id);
-        meetJoinMapper.delete(whereJoin);
+        meetJoinMapper.delete(whereJoin); */
     }
 
     /**
      * 删除预约记录
      */
     public void delMeetJoin(long meetJoinId) {
-        meetJoinMapper.delete(meetJoinId);
+        appError("请使用用户取消流程保留预约审计记录，不能物理删除预约");
     }
 
 
@@ -249,15 +274,9 @@ public class AdminMeetService extends BaseMyAdminService {
      * 管理员按钮核销（flag=1 核销，flag=0 撤销核销）
      */
     public void checkinMeetJoin(long meetJoinId, int flag) {
-        MeetJoinModel meetJoin = meetJoinMapper.getOne(meetJoinId);
-        if (ObjectUtil.isNull(meetJoin)) appError("预约记录不存在");
-
-        UpdateWhere<MeetJoinModel> uw = new UpdateWhere<>();
-        uw.eq("MEET_JOIN_ID", meetJoinId);
-        uw.set("MEET_JOIN_IS_CHECK", flag);
-        uw.set("MEET_JOIN_CHECK_TIME", flag == 1 ? TimeHelper.timestamp() : 0);
-        meetJoinMapper.edit(uw);
+        bookingEngine.checkin(meetJoinId, flag, "admin");
     }
+
 
     /**
      * 修改排序
@@ -320,27 +339,14 @@ public class AdminMeetService extends BaseMyAdminService {
     public void clearMeetAll(long meetId) {
         Where<MeetJoinModel> where = new Where<>();
         where.eq("MEET_JOIN_MEET_ID", meetId);
-        meetJoinMapper.delete(where);
+        appError("不能清空预约审计历史，请按预约状态筛选");
     }
 
     /**
      * 管理员扫码核销
      */
     public void scanMeetJoin(long meetId, String code) {
-        Where<MeetJoinModel> where = new Where<>();
-        where.eq("MEET_JOIN_MEET_ID", meetId);
-        where.eq("MEET_JOIN_CODE", code);
-        MeetJoinModel join = meetJoinMapper.getOne(where);
-        if (ObjectUtil.isNull(join)) appError("核销码无效或不属于该场地");
-
-        if (join.getMeetJoinStatus() != MeetJoinModel.STATUS.NORMAL) appError("该预约已取消");
-        if (join.getMeetJoinIsCheck() == 1) appError("该预约已核销，请勿重复操作");
-
-        UpdateWhere<MeetJoinModel> uw = new UpdateWhere<>();
-        uw.eq("MEET_JOIN_ID", join.getMeetJoinId());
-        uw.set("MEET_JOIN_IS_CHECK", 1);
-        uw.set("MEET_JOIN_CHECK_TIME", TimeHelper.timestamp());
-        meetJoinMapper.edit(uw);
+        bookingEngine.scan(meetId, code, 0);
     }
 
 

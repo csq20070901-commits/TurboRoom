@@ -4,6 +4,7 @@
     <h1>我的预约</h1>
     <p class="muted">查看预约状态、出示凭证或取消预约。</p>
 
+    <ReservationInbox />
     <form class="toolbar" @submit.prevent="handleSearch">
       <input v-model="search" aria-label="搜索关键词" placeholder="搜索名称或关键词">
       <SpecularButton
@@ -23,7 +24,9 @@
     </form>
 
     <section class="panel">
-      <div v-if="list.length">
+      <p v-if="loading" role="status">正在加载预约记录…</p>
+      <div v-else-if="error" role="alert"><p>{{ error }}</p><button type="button" @click="loadData">重新加载预约</button></div>
+      <div v-else-if="list.length">
         <article v-for="r in list" :key="r.meetJoinId" class="record">
           <div>
             <h3>{{ r.meetTitle || '自习预约' }}</h3>
@@ -50,7 +53,7 @@
     </section>
 
     <AppPagination
-      v-if="total > 0"
+      v-if="!loading && !error && total > 0"
       :total="total"
       :page="page"
       :size="size"
@@ -64,6 +67,7 @@ import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api/request'
 import { statusText } from '../../composables/useHelpers'
+import ReservationInbox from '../../components/ReservationInbox.vue'
 import AppPagination from '../../components/AppPagination.vue'
 
 const route = useRoute()
@@ -74,6 +78,8 @@ const total = ref(0)
 const page = ref(1)
 const size = ref(12)
 const search = ref('')
+const loading = ref(true), error = ref('')
+let loadVersion = 0
 
 function getStatus(r) { return statusText(r) }
 
@@ -84,13 +90,18 @@ function readQuery() {
 }
 
 async function loadData() {
+  const version = ++loadVersion
+  loading.value = true
+  error.value = ''
   try {
     const r = await api('/meet/my/join/list', {
       page: page.value, size: size.value, isTotal: true, search: search.value
     })
+    if (version !== loadVersion) return
     list.value = r.list || []
     total.value = Number(r.total) || 0
-  } catch { list.value = []; total.value = 0 }
+  } catch (e) { if (version === loadVersion) error.value = e.message }
+  finally { if (version === loadVersion) loading.value = false }
 }
 
 function handleSearch() {

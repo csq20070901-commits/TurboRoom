@@ -30,11 +30,11 @@ public class DataCheck {
     }
 
     static public void checkStr(Object value, String desc) {
-        if (value.getClass() != String.class) throw new AppException(desc + "格式不正确", AppCode.ERROR_DATA);
+        if (value.getClass() != String.class) throw new AppException(desc + "类型错误(str)", AppCode.ERROR_DATA);
     }
 
     static public void checkBool(Object value, String desc) {
-        if (value.getClass() != Boolean.class) throw new AppException(desc + "格式不正确", AppCode.ERROR_DATA);
+        if (value.getClass() != Boolean.class) throw new AppException(desc + "类型错误(bool)", AppCode.ERROR_DATA);
     }
 
 
@@ -56,12 +56,9 @@ public class DataCheck {
             value = Convert.toLong(value);
 
         if (value.getClass() != Long.class)
-            throw new AppException(desc + "必须为整数"
+            throw new AppException(desc + "必须为长整数"
                     , AppCode.ERROR_DATA);
 
-        Long v = Convert.toLong(value);
-        if (v < 0) throw new AppException(desc + "必须为整数"
-                , AppCode.ERROR_DATA);
     }
 
 
@@ -80,11 +77,11 @@ public class DataCheck {
     }
 
     static public void checkArr(Object value, String desc) {
-        if (value.getClass() != ArrayList.class) throw new AppException(desc + "格式不正确", AppCode.ERROR_DATA);
+        if (value.getClass() != ArrayList.class) throw new AppException(desc + "类型错误(arr)", AppCode.ERROR_DATA);
     }
 
     static public void checkObj(Object value, String desc) {
-        if (value.getClass() != Object.class) throw new AppException(desc + "格式不正确", AppCode.ERROR_DATA);
+        if (value.getClass() != Object.class) throw new AppException(desc + "类型错误(obj)", AppCode.ERROR_DATA);
     }
 
 
@@ -487,6 +484,248 @@ public class DataCheck {
             }
         }
 
+
+        for (String line : rules) {
+            if (!line.contains(":")) throw new AppException("数据校验未定义KEY : " + line, AppCode.ERROR_DATA);
+
+            String[] arr = line.split(":", 2);
+
+            String formName = arr[0].trim();  // 表单名
+            if (formName.isEmpty()) throw new AppException("数据校验未定义formName: " + line, AppCode.ERROR_DATA);
+
+
+            String[] arrRule = arr[1].split("\\|");
+
+            String desc = arr[0].trim();  //表单说明
+            Object defVal = null; //缺省值
+            String dataType = "";
+
+            // 小循环获取规则
+            for (String node : arrRule) {
+
+
+                // 数据项说明
+                if (node.startsWith("name=")) {
+                    desc = "「" + node.replace("name=", "") + "」";
+                    continue;
+                }
+
+                // 缺省值
+                if (node.startsWith("default=")) {
+                    defVal = node.replace("default=", "").trim();
+                    continue;
+                }
+
+                String firstName = node.split(":")[0].toLowerCase(); //规则名
+
+                // 缺省值数据类型转换
+                switch (firstName) {
+
+                    case "integer":
+                    case "int": {
+                        dataType = "Integer";
+                        break;
+                    }
+                    case "double": {
+                        dataType = "Double";
+                        break;
+                    }
+                    case "id":
+                    case "long": {
+                        dataType = "Long";
+                        break;
+                    }
+                    case "time":
+                    case "datetime":
+                    case "hourtime":
+                    case "date":
+                    case "mobile":
+                    case "email":
+                    case "letter":
+                    case "letter_num":
+                    case "money":
+                    case "str":
+                    case "string": {
+                        dataType = "String";
+                        break;
+                    }
+                    case "bool":
+                    case "boolean": {
+                        dataType = "Boolean";
+                        break;
+                    }
+                    case "arr":
+                    case "array": {
+                        dataType = "Array";
+                        break;
+                    }
+                    case "obj":
+                    case "object": {
+                        dataType = "Object";
+                        break;
+                    }
+                }
+            }
+
+            if (StrUtil.isEmpty(dataType)) throw new AppException("数据校验未定义type : " + line, AppCode.ERROR_DATA);
+
+            // 取值
+            Object val = null;
+            if (data.containsKey(formName)) val = data.get(formName);
+
+            try {
+                // 缺省值数据类型转换
+                switch (dataType) {
+                    case "Double": { // 小数
+                        if (defVal != null) defVal = Convert.toDouble(defVal);
+                        break;
+                    }
+                    case "Long": { // 长整数
+                        if (defVal != null) defVal = Convert.toLong(defVal);
+                        break;
+                    }
+                    case "Integer": { // 正整数
+                        if (defVal != null) defVal = Convert.toInt(defVal);
+                        break;
+                    }
+                    case "String": {
+                        if (defVal != null) defVal = Convert.toStr(defVal);
+
+                        // 数值型作为字符型处理
+                        if (val != null && (val.getClass() == Integer.class || val.getClass() == Long.class || val.getClass() == Double.class))
+                            val = Convert.toStr(val);
+
+                        break;
+                    }
+                    case "Boolean": {
+                        if (defVal != null && defVal.equals("true")) defVal = true;
+                        else if (defVal != null && defVal.equals("false"))
+                            defVal = false;
+                        else
+                            defVal = null;
+                        break;
+                    }
+                    case "Array": {
+                        if (defVal != null) defVal = Convert.convert(ArrayList.class, defVal);
+                        break;
+                    }
+                    case "Object": {
+                        if (defVal != null) defVal = Convert.convert(Object.class, defVal);
+                        break;
+                    }
+                }
+            } catch (Exception ex) {
+                throw new AppException("数据校验缺省值错误 : " + line, AppCode.ERROR_DATA);
+            }
+
+
+            // 空且有缺省值
+            if (val == null && defVal != null) val = defVal;
+
+            // *** 校验
+            for (String node : arrRule) {
+
+                String[] detailArr = node.split("="); //min,max,len的附加参数
+                String ruleName = detailArr[0].toLowerCase(); //规则名
+
+
+                // 空且非必填的 不校验
+                if (!ruleName.equals("must") && val == null) continue;
+
+                switch (ruleName) {
+                    case "must": {
+                        checkMust(val, desc);
+                        break;
+                    }
+                    case "str":
+                    case "string": {
+                        checkStr(val, desc);
+                        break;
+                    }
+                    case "arr":
+                    case "array": {
+                        checkArr(val, desc);
+                        break;
+                    }
+                    case "bool":
+                    case "boolean": {
+                        checkBool(val, desc);
+                        break;
+                    }
+                    case "double": {
+                        checkDouble(val, desc);
+                        val = Convert.toDouble(val);
+                        break;
+                    }
+                    case "integer":
+                    case "int": {
+                        checkInt(val, desc);
+                        val = Convert.toInt(val);
+                        break;
+                    }
+                    case "id":
+                    case "long": {
+                        checkLong(val, desc);
+                        val = Convert.toLong(val);
+                        break;
+                    }
+                    case "min": {
+                        checkMin(val, Convert.toInt(detailArr[1]), desc);
+                        break;
+                    }
+                    case "max": {
+                        checkMax(val, Convert.toInt(detailArr[1]), desc);
+                        break;
+                    }
+                    case "len": {
+                        checkLen(val, Convert.toInt(detailArr[1]), desc);
+                        break;
+                    }
+                    case "money": {
+                        checkMoney(val, desc);
+                        break;
+                    }
+                    case "mobile": {
+                        checkMobile(val, desc);
+                        break;
+                    }
+                    case "email": {
+                        checkEmail(val, desc);
+                        break;
+                    }
+                    case "letter": {
+                        checkLetter(val, desc);
+                        break;
+                    }
+                    case "letter_num": {
+                        checkLetterNum(val, desc);
+                        break;
+                    }
+                    case "time": {
+                        checkTime(val, desc);
+                        break;
+                    }
+                    case "hourtime": {
+                        checkHourMinute(val, desc);
+                        break;
+                    }
+                    case "datetime": {
+                        checkDateTime(val, desc);
+                        break;
+                    }
+                    case "date": {
+                        checkDate(val, desc);
+                        break;
+                    }
+
+
+                }
+
+
+                returnData.put(formName, val);
+
+            }
+        }
 
         // 数据回填
         data.clear();

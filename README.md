@@ -1,49 +1,55 @@
 # TurboRoom 校园自习预约系统
 
-参照苍穹外卖常见的 Maven 多模块结构整理，保留本项目的业务、Java 包名和接口路径。
+2026-12-14 已实现管理员维护与会话失效、预约配置保护、滚动开放规则、编号选座、学习计划及知识片段检索。功能入口与升级步骤见 [功能完善与扩展实施说明](deploy/功能完善与扩展实施说明.md)，验证结果见 [功能扩展验收记录](deploy/功能扩展验收记录.md)。已有库使用新增 Flyway V9～V12，不要重导初始化脚本。
+
+已完成一轮整体测试，并修复管理表单加载/保存保护、栏目切换串数据、开放日期后端校验、角色路由及后台菜单高亮问题。测试结果、复现命令与更新生效方式见 [整体测试与修复报告](deploy/整体测试与修复报告.md)。
+
+已根据评审意见改进错误处理：网络故障分类提示、预约加载失败重试与提交保护、详情/凭证失败区分空数据、云端任务失败反馈。修改范围、复现命令和部署生效方式见 [错误处理改进与验收](deploy/错误处理改进与验收.md)。
+
+已完善 **线上自习室**：公开房间、番茄钟与自动休息、跨页面计时、学习目标设置、房主管理、学习记录筛选和近七天统计/榜单，学生导航进入。部署需新后端自动执行 Flyway V7、V8，详见 [线上自习室说明与验收](deploy/线上自习室说明与验收.md)。
+
+新增可选 **摄像头专注辅助**：本机视觉 AI 每五分钟检测人脸线索，提供可能离座提醒与可选暂停，不上传画面。远程访问需 HTTPS，部署保留全部模型与 WASM 文件，详见 [摄像头专注辅助说明](deploy/摄像头专注辅助说明.md)。
+
+本轮已增加可靠预约、候补与动态签到、AI 持久化流式任务、中文知识库和资源运营。升级步骤、验收记录与功能边界见 [技术升级说明与验收报告](deploy/技术升级说明与验收报告.md)。**已有库先备份，通过 Flyway 升级，不要重导全新安装脚本。**
+
+完整步骤见 [运行说明.txt](运行说明.txt)。所有路径相对源码包根目录。
+
+## 项目结构
 
 ```text
-TurboRoom/
-├── 后端/studyroom-reservation/ 后端 Maven 父项目
-│   ├── pom.xml              统一依赖与编译配置
-│   ├── meetroom-common/     常量、注解、异常、校验及基础工具
-│   ├── meetroom-pojo/       实体、分页对象、登录 DTO、统一结果
-│   ├── meetroom-server/     启动类、配置、Controller、Service、Mapper
-│   └── sql/meetroom.sql     数据库初始化脚本
-├── meetroom-web/            独立网页前端，public 可直接作为 Nginx 静态目录
-├── deploy/                  Nginx 反向代理配置
-├── docs/                    原小程序手册（历史参考）
-└── package.json             根目录网页启动入口
+TurboRoom-源码包/
+├─ 后端/studyroom-reservation/   Java 11 + Spring Boot 多模块后端
+├─ 前端/meetroom-vue/            主前端（Vue 3 + Vite）
+├─ 前端/meetroom-web/            原生 Web 兼容版及其测试
+├─ database/                     全新安装初始化与验证脚本
+├─ 数据库脚本/                   已有库修复脚本
+├─ deploy/                       Docker、Nginx、测试脚本和验收文档
+├─ .github/workflows/             自动构建验证
+├─ compose.yaml                  Docker Compose 部署入口
+├─ .env.example                  环境变量模板
+└─ 运行说明.txt                  Windows 本地部署步骤
 ```
 
-后端依赖方向为 server → pojo → common。原有代码包名保留，因此现有组件扫描、Mapper 扫描与网页请求地址继续适用。与 Spring、配置对象或登录 DTO 耦合的工具仍放在 server，避免模块循环依赖。
+源码提交保留源码、锁文件、SQL、部署配置和文档即可。`node_modules`、`dist`、Maven `target`、IDE 配置和测试运行缓存均由工具生成；在新电脑上按锁文件执行 `npm ci`、再运行构建命令即可重新生成。
 
-## 在 IDEA 中运行
+- 后端：`后端/studyroom-reservation`，Maven 多模块，端口 8888。
+- 前端：`前端/meetroom-vue`，Vue/Vite，开发端口 3000。
+- 全新安装：`database/dev-dump.sql`，会重建六张业务表并补齐设置表和有效场地数据。
+- 已有库修复：`数据库脚本/meetroom.sql`，保留用户、预约和已有场地 ID。
+- 导入验证：`database/verify.sql`。
+- 生产部署：`deploy/nginx-turboroom.conf`，静态文件使用 Vue 构建产物 dist。
 
-在 IDEA 中打开 `C:\传智杯项目\后端\studyroom-reservation`，将其中的 `pom.xml` 导入为 Maven 项目。项目 SDK、Maven 导入器与运行器统一使用 JDK 11，然后重新加载 Maven。父 POM 统一使用 Spring Boot 2.7.14，并显式配置 Lombok 注解处理器。
+环境：MySQL 8.0.11+（推荐 8.0 最新补丁版）、JDK 11、Maven 3.6+、Node.js 20.19+ 或 22.12+。
+不能用 MySQL 5.7 或 MariaDB 替代。数据库脚本需使用支持 DELIMITER 的客户端，在同一连接执行整个文件，勿并发运行。导入账号需具备数据库/表创建、数据读写、临时表及存储过程创建/执行/删除权限。
 
-先将 `后端/studyroom-reservation/sql/meetroom.sql` 导入 MySQL 8，按照本机情况修改 `后端/studyroom-reservation/meetroom-server/src/main/resources/application-dev.yml` 中的数据库连接信息，检查 `application.yml` 的上传目录。然后在后端目录执行：
+IDEA 若提示“没有为模块 `meetroom-common` 指定 JDK”，请用 IDEA 打开后端根目录的 `pom.xml` 作为 Maven 项目，在“项目结构 → 项目”将 Project SDK 设为本机 JDK 11，并在“项目结构 → 模块 → Dependencies”让各模块继承 Project SDK；随后在 Maven 工具窗口重新加载项目。再将 Maven Importer JDK 和 Runner JRE 设为同一个 JDK 11。不要把某台电脑的 JDK 绝对路径写进项目文件。
 
-```powershell
-cd C:\传智杯项目\后端\studyroom-reservation
-mvn clean package
-java -jar meetroom-server/target/meetroom-server-0.0.1-SNAPSHOT.jar
-```
+修复会将清单内场地的容量、分类、时段、开放日期同步至演示清单，按标题匹配并保留已有 ID，可重复执行。日期为执行当天起五天；正式运营需通过管理端维护，不会在运行期间自动滚动。
 
-也可在 IDEA 运行 server 模块的 `com.cclinux.SmartWorkApplication`。后端默认端口为 8888。
+AI 功能配置、交互说明和测试记录见 [AI功能说明与测试报告](deploy/AI功能说明与测试报告.md)。
 
-安装 Node.js 20 或更高版本，在项目根目录执行：
+右下角机器人支持原页面悬浮聊天，详见 [悬浮机器人改进说明](deploy/悬浮机器人改进说明.md)。
 
-```powershell
-npm start
-```
+管理员与用户登录验证码的交互、接口及升级步骤见 [登录验证码说明](deploy/登录验证码说明.md)。
 
-浏览器访问 http://localhost:3000。无需安装 npm 依赖，也不要直接双击 HTML。网页默认代理到 http://127.0.0.1:8888；可在执行 npm start 前用 `$env:API_TARGET='http://127.0.0.1:8888'` 调整后端地址。用 Ctrl+C 停止服务。
-
-生产环境参考苍穹外卖的 Nginx 方式：将 `meetroom-web/public` 复制到 `C:\Temp\nginx-1.20.2\html\turboroom`，采用 `deploy/nginx-turboroom.conf`，网页使用 `/meetroom/` 和 `/pic/` 反向代理到 Java 的 8888 端口。
-
-## 验证与已有业务限制
-
-根目录执行 `npm test` 验证网页。Java 编译通过只表示构建成功，登录及预约需真实数据库和后端联调。
-
-原后端 `MeetService.meetJoin` 尚未保存预约，部分管理写入、导出、核销接口返回“功能暂不开放”。本次整理模块与构建配置，没有补齐这些业务实现。网页显示接口真实返回结果。
+线上自习室每日签到、连续天数与周历的接口和升级步骤见 [每日签到功能](deploy/每日签到说明.md)。

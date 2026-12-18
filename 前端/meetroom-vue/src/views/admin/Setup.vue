@@ -4,13 +4,16 @@
     <h1>内容设置</h1>
 
     <div class="actions">
-      <button :class="{ primary: key === 'SETUP_CONTENT_ABOUT' }" @click="switchKey('SETUP_CONTENT_ABOUT')">关于我们</button>
-      <button :class="{ primary: key === 'SETUP_YS' }" @click="switchKey('SETUP_YS')">用户使用协议</button>
+      <button :disabled="submitting" :class="{ primary: key === 'SETUP_CONTENT_ABOUT' }" @click="switchKey('SETUP_CONTENT_ABOUT')">关于我们</button>
+      <button :disabled="submitting" :class="{ primary: key === 'SETUP_YS' }" @click="switchKey('SETUP_YS')">用户使用协议</button>
     </div>
 
     <div class="panel form">
       <div v-if="error" class="notice error" role="alert">{{ error }}</div>
+      <p v-if="loading" role="status">正在加载内容…</p>
+      <button v-if="loadError" type="button" :disabled="loading || submitting" @click="loadContent">重新加载内容</button>
       <form @submit.prevent="handleSave">
+        <fieldset class="form-fields" :disabled="loading || !loaded || submitting">
         <div class="field">
           <label>{{ key === 'SETUP_YS' ? '用户使用协议' : '关于我们' }} *</label>
           <textarea v-model="content" required></textarea>
@@ -32,17 +35,18 @@
           :intensity="0.9"
           :idleIntensity="0.4"
           type="submit"
-          :disabled="submitting"
+          :disabled="submitting || loading || !loaded"
         >
           {{ submitting ? '保存中...' : '保存' }}
         </SpecularButton>
+        </fieldset>
       </form>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api/request'
 import { useToast } from '../../composables/useToast'
@@ -52,47 +56,63 @@ const route = useRoute()
 const router = useRouter()
 const { toast } = useToast()
 
-const key = ref('SETUP_CONTENT_ABOUT')
+const key = computed(() => route.query.key === 'SETUP_YS' ? 'SETUP_YS' : 'SETUP_CONTENT_ABOUT')
 const content = ref('')
 const images = ref('')
 const original = ref([])
 const error = ref('')
 const submitting = ref(false)
+const loading = ref(false), loaded = ref(false), loadError = ref(false)
+let version = 0
 
 function switchKey(k) {
   router.push({ path: '/admin/setup', query: { key: k } })
 }
 
 async function loadContent() {
+  const request = ++version
+  const requestedKey = key.value
+  loading.value = true
+  loaded.value = false
+  loadError.value = false
+  error.value = ''
+  content.value = images.value = ''
+  original.value = []
   try {
-    const r = await api('/setup/get', { key: key.value }, 'admin')
+    const r = await api('/setup/get', { key: requestedKey }, 'admin')
+    if (request !== version) return
     const arr = parseJson(r, [])
     original.value = Array.isArray(arr) ? arr : []
     content.value = original.value.filter(n => n.type === 'text').map(n => n.val).join('\n\n')
     images.value = original.value.filter(n => n.type === 'img').map(n => n.val).join('\n')
-  } catch {}
+    loaded.value = true
+  } catch (e) {
+    if (request === version) { error.value = e.message; loadError.value = true }
+  } finally {
+    if (request === version) loading.value = false
+  }
 }
 
 async function handleSave() {
+  if (submitting.value || loading.value || !loaded.value) return
+  const request = version
+  const savedKey = key.value
   error.value = ''
   submitting.value = true
   try {
     const result = parseContent(content.value, images.value, original.value)
-    await api('/admin/setup/set', { key: key.value, content: JSON.stringify(result) })
-    toast('内容已保存')
+    await api('/admin/setup/set', { key: savedKey, content: JSON.stringify(result) })
+    if (request === version) { original.value = result; toast('内容已保存') }
   } catch (e) {
-    error.value = e.message
+    if (request === version) error.value = e.message
   } finally {
     submitting.value = false
   }
 }
 
-onMounted(() => {
-  key.value = route.query.key || 'SETUP_CONTENT_ABOUT'
-  loadContent()
-})
-watch(() => route.query, () => {
-  key.value = route.query.key || 'SETUP_CONTENT_ABOUT'
-  loadContent()
-})
+watch(key, loadContent, { immediate: true })
+onBeforeUnmount(() => { version++ })
 </script>
+<style scoped>
+.form-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+</style>

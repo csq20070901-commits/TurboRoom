@@ -1,0 +1,5 @@
+MediaPipe Tasks Vision runtime 0.10.32
+Copyright Google LLC.
+Distributed under the Apache License, Version 2.0. See LICENSE.txt.
+Source: https://github.com/google-ai-edge/mediapipe
+Package: https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.32
