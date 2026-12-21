@@ -135,7 +135,7 @@
 
       <main id="main" class="stu-main" tabindex="-1">
         <div class="stu-content">
-          <router-view />
+          <router-view v-slot="{ Component }"><component :is="Component" :key="$route.name === 'JoinBooking' ? $route.fullPath : undefined" /></router-view>
         </div>
       </main>
     </div>

@@ -142,7 +142,9 @@
         <div class="grid">
           <AppCard v-for="item in newsList" :key="item.newsId" :item="item" type="news" />
         </div>
-        <div v-if="!loading && !newsList.length" class="empty">暂无公告</div>
+        <div v-if="newsError" class="notice error" role="alert">{{ newsError }} <button type="button" :disabled="newsLoading" @click="loadNews">重新加载首页公告</button></div>
+        <p v-else-if="newsLoading" role="status">正在加载公告…</p>
+        <div v-else-if="!newsList.length" class="empty">暂无公告</div>
       </section>
     </div>
   </div>
@@ -156,6 +158,7 @@ import AppSkeleton from '../../components/AppSkeleton.vue'
 
 const loading = ref(true)
 const error = ref('')
+const newsError = ref(''), newsLoading = ref(false)
 const meetList = ref([])
 const newsList = ref([])
 
@@ -168,11 +171,19 @@ async function loadData() {
   } catch (e) {
     error.value = e.message
   }
+  loading.value = false
+  await loadNews()
+}
+
+async function loadNews() {
+  if (newsLoading.value) return
+  newsLoading.value = true
+  newsError.value = ''
   try {
     const newsData = await api('/news/list', { page: 1, size: 6, isTotal: false })
     newsList.value = newsData.list || []
-  } catch {}
-  finally { loading.value = false }
+  } catch (e) { newsError.value = e.message }
+  finally { newsLoading.value = false }
 }
 
 onMounted(loadData)

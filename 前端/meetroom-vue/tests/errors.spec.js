@@ -65,12 +65,12 @@ test('场地请求失败不会伪装成空列表，保留筛选并可重试', as
   await page.route('**/meetroom/meet/list', r => fail ? r.abort() : r.fulfill({ json: { code: 200, data: { list: [], total: 0 } } }))
   await page.goto('/#/meets?search=安静')
   await expect(page.getByRole('heading', { name: '场地加载失败' })).toBeVisible()
-  await expect(page.getByText('暂无开放场地，请稍后再来。')).toBeHidden()
+  await expect(page.getByText('没有符合当前筛选条件的场地，请调整楼宇、分类或开放日期。')).toBeHidden()
   await expect(page.getByRole('textbox', { name: '搜索名称或关键词' })).toHaveValue('安静')
   await page.screenshot({ path: 'test-results/error-meet-list.png', fullPage: true })
   fail = false
   await page.getByRole('button', { name: '重新加载场地' }).click()
-  await expect(page.getByText('暂无开放场地，请稍后再来。')).toBeVisible()
+  await expect(page.getByText('没有符合当前筛选条件的场地，请调整楼宇、分类或开放日期。')).toBeVisible()
 })
 
 test('预约信息失败阻止提交，重试后恢复且保留表单', async ({ page }) => {
@@ -128,3 +128,4 @@ test('上传失败与限流都有恢复提示，明确业务错误保留原意',
   await page.route('**/meetroom/errors/test', r => r.fulfill({ json: { code: 1600, msg: '该时段已约满，请加入候补。' } }))
   expect(await requestError(page)).toBe('该时段已约满，请加入候补。')
 })
+

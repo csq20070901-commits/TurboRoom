@@ -1,7 +1,12 @@
 {
-  "date": "2026-12-18T23:42:33.003977+08:00",
+  "date": "2026-12-21T18:02:29.165319+08:00",
   "checks": [
     "Flyway migrates existing data and second instance starts without repeated DDL",
+    "Catalog has no active duplicates, missing demo categories filled, six category filters return venues",
+    "Display descriptions, demo seats/features/rules, knowledge chunks and seed replay preserve existing data",
+    "27 specific venue covers match their use, replay is stable and custom uploaded covers are preserved",
+    "Published news list entries have readable details after schema migration",
+    "Home recommendations exclude stopped notices",
     "CAPTCHA required, wrong/expired/replayed codes rejected, failed password consumes code, concurrent cross-instance login only succeeds once",
     "Student CAPTCHA required, wrong/expired/replayed codes rejected and cross-instance concurrent consumption is atomic",
     "Daily attendance uses Shanghai dates, computes streak/calendar and serializes 20 concurrent duplicate check-ins to one record",
@@ -22,6 +27,7 @@
     "Persisted waitlist promotes after cancellation; confirmation is idempotent",
     "Administrator cancellation releases disabled owner booking without deleting history",
     "Expired unconfirmed offer releases exactly one booking and records the expiry",
+    "Dynamic token verifies once; checked-in cancellation blocked; no-show and completion transitions execute",
     "Real streaming protocol through mocked provider; task persisted and readable on second instance; owner isolation",
     "Knowledge retrieval finds late-document clauses and disabled sources are excluded",
     "Chinese knowledge retrieval and incremental business condition extraction",
@@ -41,7 +47,7 @@
     "instances": 2,
     "capacity": 10,
     "successes": 10,
-    "p95_ms": 377.12
+    "p95_ms": 502.77
   },
   "model": "local mocked SSE provider; no external model call"
 }

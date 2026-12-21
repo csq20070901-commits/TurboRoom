@@ -1,0 +1,224 @@
+{
+  "checkedVenues": 75,
+  "replacementCount": 27,
+  "generationModel": "gpt-image-2",
+  "style": "清新简约、自然光、白灰家具、薄荷绿与浅蓝点缀、写实校园空间；图片仅为场景示意",
+  "replacements": [
+    {
+      "id": 64,
+      "title": "群观楼 113",
+      "category": "阶梯教室",
+      "oldCover": "/pic/campus/teaching.jpg",
+      "scene": "lecture",
+      "cover": "/pic/campus/venues-v1/lecture.jpg"
+    },
+    {
+      "id": 65,
+      "title": "群观楼 114",
+      "category": "阶梯教室",
+      "oldCover": "/pic/campus/teaching.jpg",
+      "scene": "lecture",
+      "cover": "/pic/campus/venues-v1/lecture.jpg"
+    },
+    {
+      "id": 66,
+      "title": "群观楼 213",
+      "category": "阶梯教室",
+      "oldCover": "/pic/campus/teaching.jpg",
+      "scene": "lecture",
+      "cover": "/pic/campus/venues-v1/lecture.jpg"
+    },
+    {
+      "id": 67,
+      "title": "群观楼 214",
+      "category": "阶梯教室",
+      "oldCover": "/pic/campus/teaching.jpg",
+      "scene": "lecture",
+      "cover": "/pic/campus/venues-v1/lecture.jpg"
+    },
+    {
+      "id": 68,
+      "title": "群观楼 313",
+      "category": "阶梯教室",
+      "oldCover": "/pic/campus/teaching.jpg",
+      "scene": "lecture",
+      "cover": "/pic/campus/venues-v1/lecture.jpg"
+    },
+    {
+      "id": 71,
+      "title": "文观楼 515",
+      "category": "计算机机房",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "computer",
+      "cover": "/pic/campus/venues-v1/computer.jpg"
+    },
+    {
+      "id": 72,
+      "title": "文观楼 516",
+      "category": "计算机机房",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "computer",
+      "cover": "/pic/campus/venues-v1/computer.jpg"
+    },
+    {
+      "id": 73,
+      "title": "文观楼 517",
+      "category": "计算机机房",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "computer",
+      "cover": "/pic/campus/venues-v1/computer.jpg"
+    },
+    {
+      "id": 74,
+      "title": "文观楼 518",
+      "category": "计算机机房",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "computer",
+      "cover": "/pic/campus/venues-v1/computer.jpg"
+    },
+    {
+      "id": 75,
+      "title": "群观楼 F111 财务管理专业机房",
+      "category": "计算机机房",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "computer",
+      "cover": "/pic/campus/venues-v1/computer.jpg"
+    },
+    {
+      "id": 78,
+      "title": "文观楼 100 新天地实训室",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "practice",
+      "cover": "/pic/campus/venues-v1/practice.jpg"
+    },
+    {
+      "id": 79,
+      "title": "文观楼 103 康复医学实训中心",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "rehabilitation",
+      "cover": "/pic/campus/venues-v1/rehabilitation.jpg"
+    },
+    {
+      "id": 80,
+      "title": "文观楼 404 装饰材料实验室",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "materials",
+      "cover": "/pic/campus/venues-v1/materials.jpg"
+    },
+    {
+      "id": 81,
+      "title": "群观楼 F112 虚拟商业环境实训室",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "business",
+      "cover": "/pic/campus/venues-v1/business.jpg"
+    },
+    {
+      "id": 82,
+      "title": "群观楼 F114 物理实验室（二）",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "physics",
+      "cover": "/pic/campus/venues-v1/physics.jpg"
+    },
+    {
+      "id": 83,
+      "title": "群观楼 117 物理实验室",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "physics",
+      "cover": "/pic/campus/venues-v1/physics.jpg"
+    },
+    {
+      "id": 84,
+      "title": "群观楼 315 健康管理综合实训室",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "health",
+      "cover": "/pic/campus/venues-v1/health.jpg"
+    },
+    {
+      "id": 85,
+      "title": "影视教学实验实训室",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "film",
+      "cover": "/pic/campus/venues-v1/film.jpg"
+    },
+    {
+      "id": 86,
+      "title": "工艺制作实验室",
+      "category": "专业实验室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "craft",
+      "cover": "/pic/campus/venues-v1/craft.jpg"
+    },
+    {
+      "id": 93,
+      "title": "群观楼 112 智能语音室",
+      "category": "语音室",
+      "oldCover": "/pic/campus/lab.jpg",
+      "scene": "language",
+      "cover": "/pic/campus/venues-v1/language.jpg"
+    },
+    {
+      "id": 94,
+      "title": "文观楼 101 健身房",
+      "category": "形体健身房",
+      "oldCover": "/pic/campus/more.jpg",
+      "scene": "gym",
+      "cover": "/pic/campus/venues-v1/gym.jpg"
+    },
+    {
+      "id": 95,
+      "title": "文观楼 605 形体室",
+      "category": "形体健身房",
+      "oldCover": "/pic/campus/more.jpg",
+      "scene": "dance",
+      "cover": "/pic/campus/venues-v1/dance.jpg"
+    },
+    {
+      "id": 97,
+      "title": "文观楼 405 艺术教室",
+      "category": "艺术教室",
+      "oldCover": "/pic/campus/department.jpg",
+      "scene": "art",
+      "cover": "/pic/campus/venues-v1/art.jpg"
+    },
+    {
+      "id": 98,
+      "title": "文观楼 406 艺术教室",
+      "category": "艺术教室",
+      "oldCover": "/pic/campus/department.jpg",
+      "scene": "art",
+      "cover": "/pic/campus/venues-v1/art.jpg"
+    },
+    {
+      "id": 99,
+      "title": "文观楼 407 艺术教室",
+      "category": "艺术教室",
+      "oldCover": "/pic/campus/department.jpg",
+      "scene": "art",
+      "cover": "/pic/campus/venues-v1/art.jpg"
+    },
+    {
+      "id": 100,
+      "title": "文观楼 408 艺术教室",
+      "category": "艺术教室",
+      "oldCover": "/pic/campus/department.jpg",
+      "scene": "art",
+      "cover": "/pic/campus/venues-v1/art.jpg"
+    },
+    {
+      "id": 101,
+      "title": "冰雪艺术实验室",
+      "category": "艺术教室",
+      "oldCover": "/pic/campus/department.jpg",
+      "scene": "ice-art",
+      "cover": "/pic/campus/venues-v1/ice-art.jpg"
+    }
+  ]
+}

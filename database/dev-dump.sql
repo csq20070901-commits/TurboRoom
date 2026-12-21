@@ -49,7 +49,7 @@ CREATE TABLE `meetroom_admin` (
 
 LOCK TABLES `meetroom_admin` WRITE;
 /*!40000 ALTER TABLE `meetroom_admin` DISABLE KEYS */;
-
+INSERT INTO `meetroom_admin` (`ADMIN_ID`,`ADMIN_NAME`,`ADMIN_PASSWORD`,`ADMIN_DESC`,`ADMIN_PHONE`,`ADMIN_LOGIN_CNT`,`ADMIN_TYPE`,`ADMIN_STATUS`,`ADMIN_LOGIN_TIME`,`ADD_TIME`,`EDIT_TIME`) VALUES (1,'admin','e10adc3949ba59abbe56e057f20f883e','系统管理员','13800000000',0,1,1,0,1760000000000,1760000000000);
 /*!40000 ALTER TABLE `meetroom_admin` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -80,7 +80,7 @@ CREATE TABLE `meetroom_fav` (
 
 LOCK TABLES `meetroom_fav` WRITE;
 /*!40000 ALTER TABLE `meetroom_fav` DISABLE KEYS */;
-
+INSERT INTO `meetroom_fav` (`FAV_ID`,`FAV_USER_ID`,`FAV_TITLE`,`FAV_TYPE`,`FAV_OID`,`FAV_PATH`,`ADD_TIME`,`EDIT_TIME`) VALUES (2,1,'群观楼 Q202 会议室','meet',2,'/pages/meet/detail?id=2',1760000002000,1760000002000),(3,2,'文观楼 W101 研讨室','meet',1,'/pages/meet/detail?id=1',1760000003000,1760000003000),(4,3,'文观楼 W301 自习室','meet',3,'/pages/meet/detail?id=3',1760000004000,1760000004000),(5,4,'群观楼 Q202 会议室','meet',2,'/pages/meet/detail?id=2',1760000005000,1760000005000),(7,1,'文观楼 201','预约',4,'#/meet?id=4',1793185149752,1793185149752);
 /*!40000 ALTER TABLE `meetroom_fav` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -155,7 +155,7 @@ CREATE TABLE `meetroom_meet_join` (
 
 LOCK TABLES `meetroom_meet_join` WRITE;
 /*!40000 ALTER TABLE `meetroom_meet_join` DISABLE KEYS */;
-
+INSERT INTO `meetroom_meet_join` (`MEET_JOIN_ID`,`MEET_JOIN_USER_ID`,`MEET_JOIN_MEET_ID`,`MEET_JOIN_CODE`,`MEET_JOIN_IS_CHECK`,`MEET_JOIN_CHECK_TIME`,`MEET_JOIN_FORMS`,`MEET_JOIN_OBJ`,`MEET_JOIN_STATUS`,`MEET_JOIN_TIME`,`MEET_JOIN_DAY`,`MEET_JOIN_MEET_TITLE`,`ADD_TIME`,`EDIT_TIME`) VALUES (2,2,1,'MR202610160002',1,1760000200000,'[]','{\"name\":\"张同学\",\"college\":\"信息工程学院\"}',1,'08:00-10:00','2026-10-16','文观楼 W101 研讨室',1760000011000,1760000011000),(3,3,2,'MR202610170001',0,0,'[]','{\"name\":\"李同学\",\"college\":\"管理学院\"}',1,'14:00-16:00','2026-10-17','群观楼 Q202 会议室',1760000012000,1760000012000),(4,4,2,'MR202610180001',0,0,'[]','{\"name\":\"王同学\",\"college\":\"外国语学院\"}',1,'19:00-21:00','2026-10-18','群观楼 Q202 会议室',1760000013000,1760000013000),(6,1,4,'8988164229',0,0,'[{\"mark\":\"name\",\"title\":\"姓名\",\"type\":\"text\",\"val\":\"许一甲\"},{\"mark\":\"phone\",\"title\":\"手机\",\"type\":\"mobile\",\"val\":\"12344444444\"}]','{\"name\":\"许一甲\",\"phone\":\"12344444444\"}',1,'08:00-10:00','2026-10-29','文观楼 201',0,0),(8,1,5,'3468239049',0,0,'[{\"mark\":\"name\",\"title\":\"姓名\",\"type\":\"text\",\"val\":\"许一甲\"},{\"mark\":\"phone\",\"title\":\"手机\",\"type\":\"mobile\",\"val\":\"12344444444\"}]','{\"name\":\"许一甲\",\"phone\":\"12344444444\"}',1,'08:00-10:00','2026-10-28','文观楼 202',0,0);
 /*!40000 ALTER TABLE `meetroom_meet_join` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -226,14 +226,9 @@ CREATE TABLE `meetroom_user` (
 
 LOCK TABLES `meetroom_user` WRITE;
 /*!40000 ALTER TABLE `meetroom_user` DISABLE KEYS */;
-
+INSERT INTO `meetroom_user` (`USER_ID`,`USER_NAME`,`USER_ACCOUNT`,`USER_STATUS`,`USER_PASSWORD`,`USER_LOGIN_TIME`,`USER_LOGIN_CNT`,`USER_OBJ`,`USER_FORMS`,`ADD_TIME`,`EDIT_TIME`) VALUES (1,'测试用户','student',1,'e10adc3949ba59abbe56e057f20f883e',1793196137735,0,'{\"sex\":\"男\",\"birth\":\"2006-12-31\",\"college\":\"计算机学院\",\"major\":\"计算机科学与技术\",\"item\":\"2501\",\"year\":2024,\"no\":\"1111111111\"}','[{\"mark\":\"sex\",\"title\":\"性别\",\"type\":\"select\",\"val\":\"男\"},{\"mark\":\"birth\",\"title\":\"出生年月\",\"type\":\"date\",\"val\":\"2006-12-31\"},{\"mark\":\"college\",\"title\":\"学院系所\",\"type\":\"text\",\"val\":\"计算机学院\"},{\"mark\":\"major\",\"title\":\"所学专业\",\"type\":\"text\",\"val\":\"计算机科学与技术\"},{\"mark\":\"item\",\"title\":\"班级\",\"type\":\"text\",\"val\":\"2501\"},{\"mark\":\"year\",\"title\":\"入学年份\",\"type\":\"year\",\"val\":2024},{\"mark\":\"no\",\"title\":\"学号\",\"type\":\"text\",\"val\":\"1111111111\"}]',1760000000000,1793104709986),(2,'张同学','zhangsan',1,'e10adc3949ba59abbe56e057f20f883e',0,0,'{\"college\":\"信息工程学院\",\"phone\":\"13800000002\"}','[]',1760000000000,1760000000000),(3,'李同学','lisi',1,'e10adc3949ba59abbe56e057f20f883e',0,0,'{\"college\":\"管理学院\",\"phone\":\"13800000003\"}','[]',1760000000000,1760000000000),(4,'王同学','wangwu',1,'e10adc3949ba59abbe56e057f20f883e',0,0,'{\"college\":\"外国语学院\",\"phone\":\"13800000004\"}','[]',1760000000000,1760000000000),(5,'爱学习的佐助同学','zuozhu',1,'e10adc3949ba59abbe56e057f20f883e',1793189230164,0,'{\"sex\":\"男\",\"birth\":\"2006-12-31\",\"college\":\"计算机科学学院\",\"major\":\"计算机科学与技术\",\"item\":\"2501\",\"year\":2025,\"no\":\"999999999999\"}','[{\"mark\":\"sex\",\"title\":\"性别\",\"type\":\"select\",\"val\":\"男\"},{\"mark\":\"birth\",\"title\":\"出生年月\",\"type\":\"date\",\"val\":\"2006-12-31\"},{\"mark\":\"college\",\"title\":\"学院系所\",\"type\":\"text\",\"val\":\"计算机科学学院\"},{\"mark\":\"major\",\"title\":\"所学专业\",\"type\":\"text\",\"val\":\"计算机科学与技术\"},{\"mark\":\"item\",\"title\":\"班级\",\"type\":\"text\",\"val\":\"2501\"},{\"mark\":\"year\",\"title\":\"入学年份\",\"type\":\"year\",\"val\":2025},{\"mark\":\"no\",\"title\":\"学号\",\"type\":\"text\",\"val\":\"999999999999\"}]',1793189192332,1793189192332);
 /*!40000 ALTER TABLE `meetroom_user` ENABLE KEYS */;
 UNLOCK TABLES;
-
--- 以下为虚构的本地演示账号，无个人资料、预约或收藏历史。公开部署前必须修改密码或删除账号。
-INSERT INTO `meetroom_admin` (`ADMIN_ID`,`ADMIN_NAME`,`ADMIN_PASSWORD`,`ADMIN_DESC`,`ADMIN_PHONE`,`ADMIN_LOGIN_CNT`,`ADMIN_TYPE`,`ADMIN_STATUS`,`ADMIN_LOGIN_TIME`,`ADD_TIME`,`EDIT_TIME`) VALUES (1,'admin','e10adc3949ba59abbe56e057f20f883e','演示管理员','',0,1,1,0,0,0);
-INSERT INTO `meetroom_user` (`USER_ID`,`USER_NAME`,`USER_ACCOUNT`,`USER_STATUS`,`USER_PASSWORD`,`USER_LOGIN_TIME`,`USER_LOGIN_CNT`,`USER_OBJ`,`USER_FORMS`,`ADD_TIME`,`EDIT_TIME`) VALUES (1,'演示学生','student',1,'e10adc3949ba59abbe56e057f20f883e',0,0,'{}','[]',0,0);
-
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

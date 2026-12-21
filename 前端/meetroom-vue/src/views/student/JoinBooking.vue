@@ -98,6 +98,7 @@ async function loadInfo() {
 onMounted(loadInfo)
 
 async function joinWaitlist() {
+  if (submitting.value || loadingInfo.value || loadError.value || !info.value) return
   submitting.value = true
   try {
     await api('/meet/waitlist', { meetId: route.query.id, day: route.query.day, time: route.query.time })

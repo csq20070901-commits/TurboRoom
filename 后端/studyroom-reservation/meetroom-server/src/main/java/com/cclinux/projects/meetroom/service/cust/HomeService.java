@@ -41,6 +41,7 @@ public class HomeService extends BaseMyCustService {
 
         Where<NewsModel> whereNews = new Where<>();
         whereNews.eq("NEWS_VOUCH", 1);
+        whereNews.eq("NEWS_STATUS", NewsModel.STATUS.NORMAL);
         whereNews.orderByAsc("NEWS_ORDER");
         whereNews.orderByDesc("NEWS_ID");
         List<Map<String, Object>> newsList = newsMapper.getAllListMap(whereNews, "NEWS_TITLE,NEWS_OBJ,NEWS_ID," +

@@ -45,7 +45,7 @@ Node.js 20.19+ 或 22.12+（含 npm）。以下路径均相对源码包根目录
 
 三、配置后端
 修改 后端/studyroom-reservation/meetroom-server/src/main/resources/application-dev.yml：
-数据库地址、端口、库名、账号按目标电脑填写，密码从 DB_PASSWORD 环境变量读取。
+数据库地址、端口、库名、账号、密码按目标电脑填写，root/root 只是示例。
 本机开发 JDBC 地址已包含 allowPublicKeyRetrieval=true，以兼容 MySQL 8 默认认证。
 若出现 Public Key Retrieval is not allowed，检查实际生效的 JDBC 地址是否包含此参数；
 IDEA 运行参数、环境变量 SPRING_DATASOURCE_URL 或外部配置可能覆盖项目配置。
@@ -57,10 +57,8 @@ IDEA 运行参数、环境变量 SPRING_DATASOURCE_URL 或外部配置可能覆�
   upload.path 指向可写目录（默认 c:/file），图片资源需另行迁移上传目录。
   serverUrl 改为目标访问地址，远程浏览器不能用其自身的 localhost 访问服务器。
   ai.api-key 填自己的密钥；不使用 AI 时可设 ai.enabled: false。
-  JWT_SECRET 必须通过环境变量设置，使用至少 32 个字符的随机值。
+  正式部署更换 jwt.secret。
 在 PowerShell 从源码包根目录执行：
-  $env:DB_PASSWORD='你的本机数据库密码'
-  $env:JWT_SECRET='替换为至少32个字符的随机密钥'
   cd 后端/studyroom-reservation
   mvn clean package -DskipTests
   java -jar meetroom-server/target/meetroom-server-0.0.1-SNAPSHOT.jar
@@ -74,8 +72,7 @@ IDEA 运行参数、环境变量 SPRING_DATASOURCE_URL 或外部配置可能覆�
 浏览器访问 http://localhost:3000。
 /meetroom 接口和 /pic 图片默认代理到 http://127.0.0.1:8888。
 后端地址不同时先设置 $env:API_TARGET='http://后端地址:8888'，再启动前端。
-全新安装脚本仅提供虚构演示账号：学生 student / 123456，管理员 admin / 123456。
-公开部署前必须更换演示密码或删除账号。Java 本机启动不会自动读取 .env，需在同一终端设置上述环境变量。
+学生 student / 123456，管理员 admin / 123456。
 管理入口 http://localhost:3000/#/admin/login。
 
 五、生产部署

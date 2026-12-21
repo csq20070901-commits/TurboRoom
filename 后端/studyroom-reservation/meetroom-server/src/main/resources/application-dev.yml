@@ -4,7 +4,7 @@ spring:
     # 远程正式数据库请使用校验证书的 TLS（sslMode=VERIFY_IDENTITY），不要沿用此开发配置。
     url: jdbc:mysql://localhost:3306/dev?allowMultiQueries=true&useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
     username: root
-    password: ${DB_PASSWORD}
+    password: 123456
     #连接池的配置信息
     initialSize: 10
     minIdle: 10

@@ -1,0 +1,11 @@
+{
+  "全部场地": 75,
+  "example_cover": "/pic/campus/teaching.jpg",
+  "图书馆": 1,
+  "教学楼": 41,
+  "实验室": 15,
+  "院系楼": 5,
+  "考研自习室": 1,
+  "其他": 12,
+  "database": "total\tactive\n303\t75\nversion\tsuccess\n17\t1\n16\t1\n"
+}

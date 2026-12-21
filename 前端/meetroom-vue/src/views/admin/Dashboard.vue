@@ -4,7 +4,7 @@
       <div class="dash-hero__text">
         <span class="dash-hero__eyebrow">TURBOROOM ADMIN</span>
         <h1 id="dash-welcome">你好，管理员，<br>欢迎来到 TurboRoom 自习管理后台</h1>
-        <p>管理自习场地、审核预约订单、发布校园公告、查看预约数据</p>
+        <p>管理自习场地、查询预约订单、发布校园公告、查看预约数据</p>
       </div>
       <div class="dash-hero__robot" aria-hidden="true">
         <span class="dash-hero__halo"></span>

@@ -1,5 +1,7 @@
 <template>
-  <div v-if="data">
+  <p v-if="loading" class="panel" role="status">正在加载公告…</p>
+  <section v-else-if="error" class="panel" role="alert"><h1>公告加载失败</h1><p>{{ error }}</p><button @click="loadDetail">重新加载公告</button> <router-link to="/news-list">返回公告列表</router-link></section>
+  <div v-else-if="data">
     <router-link to="/news-list">&larr; 返回列表</router-link>
     <div class="eyebrow">CAMPUS STUDY / TURBOROOM</div>
     <h1>{{ data.newsTitle }}</h1>
@@ -35,7 +37,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api/request'
 import { useUserStore } from '../../stores/user'
@@ -47,6 +49,8 @@ const router = useRouter()
 const userStore = useUserStore()
 const { toast } = useToast()
 
+const loading = ref(true), error = ref('')
+let version = 0
 const data = ref(null)
 const isFav = ref(false)
 
@@ -57,9 +61,10 @@ const coverUrl = computed(() => {
 })
 const richContent = computed(() => {
   if (!data.value) return []
+  if (obj.value.content) return getRichContent(obj.value.content)
   const content = data.value.newsContent || ''
   if (!content) return getRichContent(obj.value.content)
-  return content.split('\n').filter(s => s.trim()).map(val => ({ type: 'text', val }))
+  return getRichContent(content)
 })
 
 async function toggleFav() {
@@ -76,18 +81,22 @@ async function toggleFav() {
   } catch (e) { toast(e.message) }
 }
 
-onMounted(async () => {
+async function loadDetail() {
+  const current = ++version, id = route.query.id
+  loading.value = true; error.value = ''; data.value = null; isFav.value = false
   try {
-    data.value = await api('/news/view', { id: route.query.id })
-    if (data.value) {
-      historyAdd('news', route.query.id, data.value.newsTitle)
+    const result = await api('/news/view', { id })
+    if (current !== version) return
+    data.value = result
+    if (result) {
+      historyAdd('news', id, result.newsTitle)
       if (userStore.cust) {
-        try {
-          const r = await api('/fav/is', { oid: route.query.id })
-          isFav.value = r.isFav
-        } catch {}
+        try { const fav = await api('/fav/is', { oid: id }); if (current === version) isFav.value = fav.isFav } catch {}
       }
     }
-  } catch {}
-})
+  } catch (e) { if (current === version) error.value = e.message }
+  finally { if (current === version) loading.value = false }
+}
+onMounted(loadDetail)
+watch(() => route.query.id, loadDetail)
 </script>

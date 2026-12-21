@@ -1,55 +1,108 @@
 # TurboRoom 校园自习预约系统
 
-2026-12-14 已实现管理员维护与会话失效、预约配置保护、滚动开放规则、编号选座、学习计划及知识片段检索。功能入口与升级步骤见 [功能完善与扩展实施说明](deploy/功能完善与扩展实施说明.md)，验证结果见 [功能扩展验收记录](deploy/功能扩展验收记录.md)。已有库使用新增 Flyway V9～V12，不要重导初始化脚本。
+TurboRoom 是一个面向校园场地预约与线上自习的全栈项目，支持场地检索、日期与时段预约、座位选择、候补、动态签到、公告管理、线上自习室、学习计划、专注统计和可选 AI 助手。项目适合课程展示、竞赛答辩和本地部署演示。
 
-已完成一轮整体测试，并修复管理表单加载/保存保护、栏目切换串数据、开放日期后端校验、角色路由及后台菜单高亮问题。测试结果、复现命令与更新生效方式见 [整体测试与修复报告](deploy/整体测试与修复报告.md)。
+## 功能概览
 
-已根据评审意见改进错误处理：网络故障分类提示、预约加载失败重试与提交保护、详情/凭证失败区分空数据、云端任务失败反馈。修改范围、复现命令和部署生效方式见 [错误处理改进与验收](deploy/错误处理改进与验收.md)。
+- 学生端：场地分类与楼宇筛选、开放日期查询、预约与取消、座位选择、候补、动态签到凭证、收藏、浏览记录、校园公告。
+- 线上自习室：房间加入、专注计时、暂停与休息、学习目标、每日打卡、学习计划、记录分页、统计与排行榜。
+- 管理端：场地、开放日期、座位、公告、用户和管理员维护；预约名单、运营数据、知识库和 AI 任务管理。
+- 展示增强：用途匹配的场地封面、响应式布局、加载失败重试、重复提交保护、迟到响应保护和移动端适配。
 
-已完善 **线上自习室**：公开房间、番茄钟与自动休息、跨页面计时、学习目标设置、房主管理、学习记录筛选和近七天统计/榜单，学生导航进入。部署需新后端自动执行 Flyway V7、V8，详见 [线上自习室说明与验收](deploy/线上自习室说明与验收.md)。
-
-新增可选 **摄像头专注辅助**：本机视觉 AI 每五分钟检测人脸线索，提供可能离座提醒与可选暂停，不上传画面。远程访问需 HTTPS，部署保留全部模型与 WASM 文件，详见 [摄像头专注辅助说明](deploy/摄像头专注辅助说明.md)。
-
-本轮已增加可靠预约、候补与动态签到、AI 持久化流式任务、中文知识库和资源运营。升级步骤、验收记录与功能边界见 [技术升级说明与验收报告](deploy/技术升级说明与验收报告.md)。**已有库先备份，通过 Flyway 升级，不要重导全新安装脚本。**
-
-完整步骤见 [运行说明.txt](运行说明.txt)。所有路径相对源码包根目录。
-
-## 项目结构
+## 技术架构
 
 ```text
-TurboRoom-源码包/
-├─ 后端/studyroom-reservation/   Java 11 + Spring Boot 多模块后端
-├─ 前端/meetroom-vue/            主前端（Vue 3 + Vite）
-├─ 前端/meetroom-web/            原生 Web 兼容版及其测试
-├─ database/                     全新安装初始化与验证脚本
-├─ 数据库脚本/                   已有库修复脚本
-├─ deploy/                       Docker、Nginx、测试脚本和验收文档
-├─ .github/workflows/             自动构建验证
-├─ compose.yaml                  Docker Compose 部署入口
-├─ .env.example                  环境变量模板
-└─ 运行说明.txt                  Windows 本地部署步骤
+Vue 3 + Vite + Pinia + Playwright
+            │ HTTP JSON / SSE
+Spring Boot 2 + Java 11 + Maven 多模块
+            │ JDBC / Flyway
+MySQL 8.0
 ```
 
-源码提交保留源码、锁文件、SQL、部署配置和文档即可。`node_modules`、`dist`、Maven `target`、IDE 配置和测试运行缓存均由工具生成；在新电脑上按锁文件执行 `npm ci`、再运行构建命令即可重新生成。
+- 前端：`前端/meetroom-vue`，Vue 3、Vite、Pinia、Playwright。
+- 后端：`后端/studyroom-reservation`，Spring Boot、Java 11、Maven 多模块、Flyway、MySQL。
+- 部署：`compose.yaml`、`deploy/Dockerfile.*`、Nginx 配置。
+- 数据库：`database/dev-dump.sql` 用于全新安装；已有库使用 Flyway 迁移或 `数据库脚本/meetroom.sql`，不要重复导入初始化脚本。
 
-- 后端：`后端/studyroom-reservation`，Maven 多模块，端口 8888。
-- 前端：`前端/meetroom-vue`，Vue/Vite，开发端口 3000。
-- 全新安装：`database/dev-dump.sql`，会重建六张业务表并补齐设置表和有效场地数据。
-- 已有库修复：`数据库脚本/meetroom.sql`，保留用户、预约和已有场地 ID。
-- 导入验证：`database/verify.sql`。
-- 生产部署：`deploy/nginx-turboroom.conf`，静态文件使用 Vue 构建产物 dist。
+## 环境要求
 
-环境：MySQL 8.0.11+（推荐 8.0 最新补丁版）、JDK 11、Maven 3.6+、Node.js 20.19+ 或 22.12+。
-不能用 MySQL 5.7 或 MariaDB 替代。数据库脚本需使用支持 DELIMITER 的客户端，在同一连接执行整个文件，勿并发运行。导入账号需具备数据库/表创建、数据读写、临时表及存储过程创建/执行/删除权限。
+- JDK 11
+- Maven 3.6+
+- Node.js 20.19+ 或 22.12+
+- MySQL 8.0.11+
+- Docker Compose（可选）
 
-IDEA 若提示“没有为模块 `meetroom-common` 指定 JDK”，请用 IDEA 打开后端根目录的 `pom.xml` 作为 Maven 项目，在“项目结构 → 项目”将 Project SDK 设为本机 JDK 11，并在“项目结构 → 模块 → Dependencies”让各模块继承 Project SDK；随后在 Maven 工具窗口重新加载项目。再将 Maven Importer JDK 和 Runner JRE 设为同一个 JDK 11。不要把某台电脑的 JDK 绝对路径写进项目文件。
+## 本地运行
 
-修复会将清单内场地的容量、分类、时段、开放日期同步至演示清单，按标题匹配并保留已有 ID，可重复执行。日期为执行当天起五天；正式运营需通过管理端维护，不会在运行期间自动滚动。
+1. 复制环境模板：`Copy-Item .env.example .env`，填写数据库密码和 JWT 密钥。AI 默认关闭，演示 AI 时再配置供应商地址和密钥。
+2. 创建数据库并导入 `database/dev-dump.sql`；已有数据库请先备份，启动后端让 Flyway 执行迁移。
+3. 启动后端：
 
-AI 功能配置、交互说明和测试记录见 [AI功能说明与测试报告](deploy/AI功能说明与测试报告.md)。
+   ```powershell
+   cd 后端/studyroom-reservation
+   mvn spring-boot:run -pl meetroom-server -am
+   ```
 
-右下角机器人支持原页面悬浮聊天，详见 [悬浮机器人改进说明](deploy/悬浮机器人改进说明.md)。
+4. 启动前端：
 
-管理员与用户登录验证码的交互、接口及升级步骤见 [登录验证码说明](deploy/登录验证码说明.md)。
+   ```powershell
+   cd 前端/meetroom-vue
+   npm ci
+   npm run dev -- --host 127.0.0.1 --port 3000
+   ```
 
-线上自习室每日签到、连续天数与周历的接口和升级步骤见 [每日签到功能](deploy/每日签到说明.md)。
+5. 浏览器打开 `http://127.0.0.1:3000`。后端默认端口为 `8888`。
+
+## Docker Compose
+
+```powershell
+Copy-Item .env.example .env
+# 编辑 .env 后执行
+docker compose up --build
+```
+
+Compose 会启动 MySQL、后端和 Nginx 前端。生产环境必须修改 `DB_PASSWORD`、`JWT_SECRET`，并配置 HTTPS、上传目录和 AI 服务。
+
+## 环境变量
+
+模板位于 `.env.example`：
+
+- `DB_PASSWORD`：MySQL root 密码。
+- `JWT_SECRET`：至少32位随机 JWT 密钥。
+- `AI_ENABLED`：是否启用 AI，默认 `false`。
+- `AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL`：可选 AI 供应商配置。
+- `UPLOAD_PATH`、`SERVER_URL`：部署时可通过后端配置覆盖上传目录和访问地址。
+
+不要提交 `.env`、真实密码、API 密钥、数据库备份和用户隐私数据。
+
+## 验证命令
+
+```powershell
+# 后端单元测试和打包
+cd 后端/studyroom-reservation
+mvn -B verify
+
+# 前端构建和浏览器回归
+cd ../../前端/meetroom-vue
+npm ci
+npm run build
+npm run test:ai
+```
+
+公开只读预检：`python deploy/demo_preflight.py`。完整数据检查：`python deploy/audit_data.py`。评委验收记录见 `deploy/评委演示检查清单.md` 和 `deploy/本轮评委展示检查报告.md`。
+
+## 代码规范与提交约定
+
+前端使用 Vue 单文件组件，保持组件职责清晰；后端按 controller、service、mapper、model 分层。提交前运行构建和相关测试，提交信息使用 `feat`、`fix`、`docs`、`test`、`chore` 等前缀。禁止提交密钥、构建产物、IDE 配置和数据库备份。
+
+## 项目团队
+
+项目组：TurboRoom 项目组。建议在参赛提交前，将本节补充为实际参赛成员姓名、分工和联系方式；当前仓库只保留项目级角色说明：前端交互、后端服务、数据库与部署、测试与文档。
+
+## 评审资料
+
+- [运行说明](运行说明.txt)
+- [评委演示检查清单](deploy/评委演示检查清单.md)
+- [本轮评委展示检查报告](deploy/本轮评委展示检查报告.md)
+- [贡献指南](CONTRIBUTING.md)
+- [MIT License](LICENSE)

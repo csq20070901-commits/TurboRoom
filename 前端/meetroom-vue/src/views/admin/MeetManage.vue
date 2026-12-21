@@ -183,13 +183,16 @@ async function loadData() {
     const r = await api('/admin/meet/list', { page: page.value, size: size.value, isTotal: true, search: search.value })
     list.value = r.list || []
     total.value = Number(r.total) || 0
-  } catch { list.value = []; total.value = 0 }
+  } catch (e) { toast(e.message) }
 }
 
 async function doAction(action, body) {
+  try {
   await api(`/admin/meet/${action}`, body)
   toast('操作完成')
   await loadData()
+
+  } catch (e) { toast(e.message) }
 }
 
 function toggleStatus(x) { doAction('status', { id: x.meetId, status: Number(x.meetStatus) === 1 ? 0 : 1 }) }

@@ -43,7 +43,7 @@ isDemo: false
 # jwt配置
 jwt:
   # 加密秘钥
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:d4d37ef7e767bf5947980c192938933a}
   # token有效时长 单位秒 7天604800
   adminExpire: 86400
   custExpire: 604800

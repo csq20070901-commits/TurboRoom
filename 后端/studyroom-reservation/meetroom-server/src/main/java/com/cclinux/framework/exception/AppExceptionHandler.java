@@ -46,6 +46,13 @@ public class AppExceptionHandler {
     /**
      * 拦截未知的运行时异常
      */
+    @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
+    public ApiResult handleDuplicate(org.springframework.dao.DuplicateKeyException e) {
+        String message = e.getMostSpecificCause().getMessage();
+        return ApiResult.error(AppCode.ERROR_DATA, message != null && message.contains("uk_active_venue_title")
+                ? "已有同名启用场地，请编辑原场地或使用不同名称。" : "该记录已存在，请刷新后重试。");
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public Object handleRuntimeException(RuntimeException e) {
         logger.error("运行时异常:", e);

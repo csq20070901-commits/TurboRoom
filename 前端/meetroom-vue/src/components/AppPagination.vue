@@ -66,7 +66,7 @@ function changeSize(size) {
 
 function jumpTo(val) {
   const page = Number(val)
-  if (page >= 1 && page <= pages.value) {
+  if (Number.isInteger(page) && page >= 1 && page <= pages.value) {
     emit('navigate', page, props.size)
   }
 }

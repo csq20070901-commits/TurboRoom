@@ -14,6 +14,7 @@
     </form>
 
     <AppSkeleton v-if="loading" />
+    <section v-else-if="error" class="panel" role="alert"><h2>公告加载失败</h2><p>{{ error }}</p><button @click="loadData">重新加载公告</button></section>
     <template v-else>
       <div class="grid">
         <AppCard v-for="item in list" :key="item.newsId" :item="item" type="news" />
@@ -43,6 +44,8 @@ const route = useRoute()
 const router = useRouter()
 
 const loading = ref(true)
+const error = ref('')
+let loadVersion = 0
 const list = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -59,15 +62,18 @@ function readQuery() {
 }
 
 async function loadData() {
+  const version = ++loadVersion
   loading.value = true
+  error.value = ''
   try {
-    const filters = { page: page.value, size: size.value, isTotal: true }
+    const filters = { page: page.value, size: size.value, isTotal: true, search: search.value }
     if (cateId.value) filters.cateId = Number(cateId.value)
     const r = await api('/news/list', filters)
+    if (version !== loadVersion) return
     list.value = r.list || []
     total.value = Number(r.total) || 0
-  } catch { list.value = []; total.value = 0 }
-  finally { loading.value = false }
+  } catch (e) { if (version === loadVersion) error.value = e.message }
+  finally { if (version === loadVersion) loading.value = false }
 }
 
 function handleSearch() {

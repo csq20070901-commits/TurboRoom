@@ -26,7 +26,7 @@
               <div class="actions">
                 <router-link class="button" :to="`/admin/edit?type=mgr&id=${x.adminId}`">编辑</router-link>
                 <button :disabled="busy" @click="toggleStatus(x)">{{ Number(x.adminStatus) === 1 ? '停用' : '启用' }}</button>
-
+                
               </div>
             </td>
           </tr>

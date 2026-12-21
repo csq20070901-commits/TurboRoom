@@ -95,7 +95,15 @@ public class MeetService extends BaseMyCustService {
         String building = pageRequest.getParamStr("building");
         if (StrUtil.isNotEmpty(building)) where.like("MEET_TITLE", building);
         String roomType = pageRequest.getParamStr("roomType");
-        if (StrUtil.isNotEmpty(roomType)) where.eq("MEET_CATE_NAME", roomType);
+        if (StrUtil.isNotEmpty(roomType)) {
+            Map<String, List<String>> groups = new HashMap<>();
+            groups.put("教学楼", java.util.Arrays.asList("教学楼", "普通教室", "阶梯教室"));
+            groups.put("实验室", java.util.Arrays.asList("实验室", "计算机机房", "专业实验室", "语音室"));
+            groups.put("院系楼", java.util.Arrays.asList("院系楼", "艺术教室", "研讨室"));
+            groups.put("考研自习室", java.util.Arrays.asList("考研自习室", "自习室"));
+            groups.put("其他", java.util.Arrays.asList("其他", "形体健身房", "体育场馆", "会议室"));
+            where.in("MEET_CATE_NAME", groups.getOrDefault(roomType, java.util.Collections.singletonList(roomType)));
+        }
         String day = pageRequest.getParamStr("day");
         if (StrUtil.isNotEmpty(day)) where.like("MEET_DAYS", day);
 

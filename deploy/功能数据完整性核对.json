@@ -1,0 +1,887 @@
+{
+  "checked_at_shanghai": "2026-12-21T18:10:09.723431+08:00",
+  "table_counts": {
+    "flyway_schema_history": 23,
+    "meetroom_admin": 1,
+    "meetroom_admin_audit": 0,
+    "meetroom_admin_captcha": 0,
+    "meetroom_admin_mutex": 1,
+    "meetroom_ai_quota": 5,
+    "meetroom_ai_task": 16,
+    "meetroom_booking_event": 0,
+    "meetroom_booking_request": 0,
+    "meetroom_checkin_token": 0,
+    "meetroom_fav": 0,
+    "meetroom_focus_daily": 1,
+    "meetroom_focus_session": 2,
+    "meetroom_knowledge": 4,
+    "meetroom_knowledge_chunk": 4,
+    "meetroom_meet": 303,
+    "meetroom_meet_join": 0,
+    "meetroom_news": 3,
+    "meetroom_notification": 0,
+    "meetroom_open_rule": 2,
+    "meetroom_seat": 80,
+    "meetroom_setup": 2,
+    "meetroom_slot_stock": 0,
+    "meetroom_study_attendance": 2,
+    "meetroom_study_checkin": 1,
+    "meetroom_study_member": 0,
+    "meetroom_study_plan": 0,
+    "meetroom_study_preference": 1,
+    "meetroom_study_room": 5,
+    "meetroom_user": 4,
+    "meetroom_venue_feature": 2,
+    "meetroom_waitlist": 0
+  },
+  "active_venues": 75,
+  "issues": {
+    "missing_cover": [],
+    "missing_description": [],
+    "missing_times": [],
+    "no_future_dates": [],
+    "invalid_capacity": [],
+    "enabled_seats_missing": [],
+    "features_unconfigured": [
+      {
+        "id": 1,
+        "title": "文观楼 201"
+      },
+      {
+        "id": 2,
+        "title": "文观楼 202"
+      },
+      {
+        "id": 3,
+        "title": "文观楼 203"
+      },
+      {
+        "id": 4,
+        "title": "文观楼 204"
+      },
+      {
+        "id": 5,
+        "title": "文观楼 205"
+      },
+      {
+        "id": 6,
+        "title": "文观楼 206"
+      },
+      {
+        "id": 7,
+        "title": "文观楼 301"
+      },
+      {
+        "id": 8,
+        "title": "文观楼 302"
+      },
+      {
+        "id": 9,
+        "title": "文观楼 303"
+      },
+      {
+        "id": 10,
+        "title": "文观楼 304"
+      },
+      {
+        "id": 11,
+        "title": "文观楼 305"
+      },
+      {
+        "id": 12,
+        "title": "文观楼 401"
+      },
+      {
+        "id": 13,
+        "title": "文观楼 402"
+      },
+      {
+        "id": 14,
+        "title": "文观楼 403"
+      },
+      {
+        "id": 15,
+        "title": "文观楼 501"
+      },
+      {
+        "id": 16,
+        "title": "文观楼 502"
+      },
+      {
+        "id": 17,
+        "title": "文观楼 503"
+      },
+      {
+        "id": 18,
+        "title": "文观楼 504"
+      },
+      {
+        "id": 19,
+        "title": "文观楼 505"
+      },
+      {
+        "id": 20,
+        "title": "文观楼 601"
+      },
+      {
+        "id": 21,
+        "title": "文观楼 602"
+      },
+      {
+        "id": 22,
+        "title": "群观楼 101"
+      },
+      {
+        "id": 23,
+        "title": "群观楼 102"
+      },
+      {
+        "id": 24,
+        "title": "群观楼 103"
+      },
+      {
+        "id": 25,
+        "title": "群观楼 104"
+      },
+      {
+        "id": 26,
+        "title": "群观楼 105"
+      },
+      {
+        "id": 27,
+        "title": "群观楼 201"
+      },
+      {
+        "id": 28,
+        "title": "群观楼 202"
+      },
+      {
+        "id": 29,
+        "title": "群观楼 203"
+      },
+      {
+        "id": 30,
+        "title": "群观楼 204"
+      },
+      {
+        "id": 31,
+        "title": "群观楼 205"
+      },
+      {
+        "id": 32,
+        "title": "群观楼 301"
+      },
+      {
+        "id": 33,
+        "title": "群观楼 302"
+      },
+      {
+        "id": 34,
+        "title": "群观楼 303"
+      },
+      {
+        "id": 35,
+        "title": "群观楼 304"
+      },
+      {
+        "id": 36,
+        "title": "群观楼 305"
+      },
+      {
+        "id": 64,
+        "title": "群观楼 113"
+      },
+      {
+        "id": 65,
+        "title": "群观楼 114"
+      },
+      {
+        "id": 66,
+        "title": "群观楼 213"
+      },
+      {
+        "id": 67,
+        "title": "群观楼 214"
+      },
+      {
+        "id": 68,
+        "title": "群观楼 313"
+      },
+      {
+        "id": 71,
+        "title": "文观楼 515"
+      },
+      {
+        "id": 72,
+        "title": "文观楼 516"
+      },
+      {
+        "id": 73,
+        "title": "文观楼 517"
+      },
+      {
+        "id": 74,
+        "title": "文观楼 518"
+      },
+      {
+        "id": 75,
+        "title": "群观楼 F111 财务管理专业机房"
+      },
+      {
+        "id": 78,
+        "title": "文观楼 100 新天地实训室"
+      },
+      {
+        "id": 79,
+        "title": "文观楼 103 康复医学实训中心"
+      },
+      {
+        "id": 80,
+        "title": "文观楼 404 装饰材料实验室"
+      },
+      {
+        "id": 81,
+        "title": "群观楼 F112 虚拟商业环境实训室"
+      },
+      {
+        "id": 82,
+        "title": "群观楼 F114 物理实验室（二）"
+      },
+      {
+        "id": 83,
+        "title": "群观楼 117 物理实验室"
+      },
+      {
+        "id": 84,
+        "title": "群观楼 315 健康管理综合实训室"
+      },
+      {
+        "id": 85,
+        "title": "影视教学实验实训室"
+      },
+      {
+        "id": 86,
+        "title": "工艺制作实验室"
+      },
+      {
+        "id": 93,
+        "title": "群观楼 112 智能语音室"
+      },
+      {
+        "id": 94,
+        "title": "文观楼 101 健身房"
+      },
+      {
+        "id": 95,
+        "title": "文观楼 605 形体室"
+      },
+      {
+        "id": 97,
+        "title": "文观楼 405 艺术教室"
+      },
+      {
+        "id": 98,
+        "title": "文观楼 406 艺术教室"
+      },
+      {
+        "id": 99,
+        "title": "文观楼 407 艺术教室"
+      },
+      {
+        "id": 100,
+        "title": "文观楼 408 艺术教室"
+      },
+      {
+        "id": 101,
+        "title": "冰雪艺术实验室"
+      },
+      {
+        "id": 104,
+        "title": "羽毛球场"
+      },
+      {
+        "id": 105,
+        "title": "足球场"
+      },
+      {
+        "id": 106,
+        "title": "足球场2"
+      },
+      {
+        "id": 107,
+        "title": "篮球场1"
+      },
+      {
+        "id": 108,
+        "title": "篮球场2"
+      },
+      {
+        "id": 109,
+        "title": "篮球场3"
+      },
+      {
+        "id": 110,
+        "title": "篮球场4"
+      },
+      {
+        "id": 111,
+        "title": "排球场1"
+      },
+      {
+        "id": 112,
+        "title": "排球场2"
+      },
+      {
+        "id": 113,
+        "title": "文观楼 102 毽球场地"
+      }
+    ],
+    "rolling_rule_unconfigured": [
+      {
+        "id": 1,
+        "title": "文观楼 201"
+      },
+      {
+        "id": 2,
+        "title": "文观楼 202"
+      },
+      {
+        "id": 3,
+        "title": "文观楼 203"
+      },
+      {
+        "id": 4,
+        "title": "文观楼 204"
+      },
+      {
+        "id": 5,
+        "title": "文观楼 205"
+      },
+      {
+        "id": 6,
+        "title": "文观楼 206"
+      },
+      {
+        "id": 7,
+        "title": "文观楼 301"
+      },
+      {
+        "id": 8,
+        "title": "文观楼 302"
+      },
+      {
+        "id": 9,
+        "title": "文观楼 303"
+      },
+      {
+        "id": 10,
+        "title": "文观楼 304"
+      },
+      {
+        "id": 11,
+        "title": "文观楼 305"
+      },
+      {
+        "id": 12,
+        "title": "文观楼 401"
+      },
+      {
+        "id": 13,
+        "title": "文观楼 402"
+      },
+      {
+        "id": 14,
+        "title": "文观楼 403"
+      },
+      {
+        "id": 15,
+        "title": "文观楼 501"
+      },
+      {
+        "id": 16,
+        "title": "文观楼 502"
+      },
+      {
+        "id": 17,
+        "title": "文观楼 503"
+      },
+      {
+        "id": 18,
+        "title": "文观楼 504"
+      },
+      {
+        "id": 19,
+        "title": "文观楼 505"
+      },
+      {
+        "id": 20,
+        "title": "文观楼 601"
+      },
+      {
+        "id": 21,
+        "title": "文观楼 602"
+      },
+      {
+        "id": 22,
+        "title": "群观楼 101"
+      },
+      {
+        "id": 23,
+        "title": "群观楼 102"
+      },
+      {
+        "id": 24,
+        "title": "群观楼 103"
+      },
+      {
+        "id": 25,
+        "title": "群观楼 104"
+      },
+      {
+        "id": 26,
+        "title": "群观楼 105"
+      },
+      {
+        "id": 27,
+        "title": "群观楼 201"
+      },
+      {
+        "id": 28,
+        "title": "群观楼 202"
+      },
+      {
+        "id": 29,
+        "title": "群观楼 203"
+      },
+      {
+        "id": 30,
+        "title": "群观楼 204"
+      },
+      {
+        "id": 31,
+        "title": "群观楼 205"
+      },
+      {
+        "id": 32,
+        "title": "群观楼 301"
+      },
+      {
+        "id": 33,
+        "title": "群观楼 302"
+      },
+      {
+        "id": 34,
+        "title": "群观楼 303"
+      },
+      {
+        "id": 35,
+        "title": "群观楼 304"
+      },
+      {
+        "id": 36,
+        "title": "群观楼 305"
+      },
+      {
+        "id": 64,
+        "title": "群观楼 113"
+      },
+      {
+        "id": 65,
+        "title": "群观楼 114"
+      },
+      {
+        "id": 66,
+        "title": "群观楼 213"
+      },
+      {
+        "id": 67,
+        "title": "群观楼 214"
+      },
+      {
+        "id": 68,
+        "title": "群观楼 313"
+      },
+      {
+        "id": 71,
+        "title": "文观楼 515"
+      },
+      {
+        "id": 72,
+        "title": "文观楼 516"
+      },
+      {
+        "id": 73,
+        "title": "文观楼 517"
+      },
+      {
+        "id": 74,
+        "title": "文观楼 518"
+      },
+      {
+        "id": 75,
+        "title": "群观楼 F111 财务管理专业机房"
+      },
+      {
+        "id": 78,
+        "title": "文观楼 100 新天地实训室"
+      },
+      {
+        "id": 79,
+        "title": "文观楼 103 康复医学实训中心"
+      },
+      {
+        "id": 80,
+        "title": "文观楼 404 装饰材料实验室"
+      },
+      {
+        "id": 81,
+        "title": "群观楼 F112 虚拟商业环境实训室"
+      },
+      {
+        "id": 82,
+        "title": "群观楼 F114 物理实验室（二）"
+      },
+      {
+        "id": 83,
+        "title": "群观楼 117 物理实验室"
+      },
+      {
+        "id": 84,
+        "title": "群观楼 315 健康管理综合实训室"
+      },
+      {
+        "id": 85,
+        "title": "影视教学实验实训室"
+      },
+      {
+        "id": 86,
+        "title": "工艺制作实验室"
+      },
+      {
+        "id": 93,
+        "title": "群观楼 112 智能语音室"
+      },
+      {
+        "id": 94,
+        "title": "文观楼 101 健身房"
+      },
+      {
+        "id": 95,
+        "title": "文观楼 605 形体室"
+      },
+      {
+        "id": 97,
+        "title": "文观楼 405 艺术教室"
+      },
+      {
+        "id": 98,
+        "title": "文观楼 406 艺术教室"
+      },
+      {
+        "id": 99,
+        "title": "文观楼 407 艺术教室"
+      },
+      {
+        "id": 100,
+        "title": "文观楼 408 艺术教室"
+      },
+      {
+        "id": 101,
+        "title": "冰雪艺术实验室"
+      },
+      {
+        "id": 104,
+        "title": "羽毛球场"
+      },
+      {
+        "id": 105,
+        "title": "足球场"
+      },
+      {
+        "id": 106,
+        "title": "足球场2"
+      },
+      {
+        "id": 107,
+        "title": "篮球场1"
+      },
+      {
+        "id": 108,
+        "title": "篮球场2"
+      },
+      {
+        "id": 109,
+        "title": "篮球场3"
+      },
+      {
+        "id": 110,
+        "title": "篮球场4"
+      },
+      {
+        "id": 111,
+        "title": "排球场1"
+      },
+      {
+        "id": 112,
+        "title": "排球场2"
+      },
+      {
+        "id": 113,
+        "title": "文观楼 102 毽球场地"
+      }
+    ]
+  },
+  "issue_counts": {
+    "missing_cover": 0,
+    "missing_description": 0,
+    "missing_times": 0,
+    "no_future_dates": 0,
+    "invalid_capacity": 0,
+    "enabled_seats_missing": 0,
+    "features_unconfigured": 73,
+    "rolling_rule_unconfigured": 73
+  },
+  "last_open_dates": {
+    "1": "2026-12-22",
+    "2": "2026-12-22",
+    "3": "2026-12-22",
+    "4": "2026-12-22",
+    "5": "2026-12-22",
+    "6": "2026-12-22",
+    "7": "2026-12-22",
+    "8": "2026-12-22",
+    "9": "2026-12-22",
+    "10": "2026-12-22",
+    "11": "2026-12-22",
+    "12": "2026-12-22",
+    "13": "2026-12-22",
+    "14": "2026-12-22",
+    "15": "2026-12-22",
+    "16": "2026-12-22",
+    "17": "2026-12-22",
+    "18": "2026-12-22",
+    "19": "2026-12-22",
+    "20": "2026-12-22",
+    "21": "2026-12-22",
+    "22": "2026-12-22",
+    "23": "2026-12-22",
+    "24": "2026-12-22",
+    "25": "2026-12-22",
+    "26": "2026-12-22",
+    "27": "2026-12-22",
+    "28": "2026-12-22",
+    "29": "2026-12-22",
+    "30": "2026-12-22",
+    "31": "2026-12-22",
+    "32": "2026-12-22",
+    "33": "2026-12-22",
+    "34": "2026-12-22",
+    "35": "2026-12-22",
+    "36": "2026-12-22",
+    "64": "2026-12-22",
+    "65": "2026-12-22",
+    "66": "2026-12-22",
+    "67": "2026-12-22",
+    "68": "2026-12-22",
+    "71": "2026-12-22",
+    "72": "2026-12-22",
+    "73": "2026-12-22",
+    "74": "2026-12-22",
+    "75": "2026-12-22",
+    "78": "2026-12-22",
+    "79": "2026-12-22",
+    "80": "2026-12-22",
+    "81": "2026-12-22",
+    "82": "2026-12-22",
+    "83": "2026-12-22",
+    "84": "2026-12-22",
+    "85": "2026-12-22",
+    "86": "2026-12-22",
+    "93": "2026-12-22",
+    "94": "2026-12-22",
+    "95": "2026-12-22",
+    "97": "2026-12-22",
+    "98": "2026-12-22",
+    "99": "2026-12-22",
+    "100": "2026-12-22",
+    "101": "2026-12-22",
+    "104": "2026-12-22",
+    "105": "2026-12-22",
+    "106": "2026-12-22",
+    "107": "2026-12-22",
+    "108": "2026-12-22",
+    "109": "2026-12-22",
+    "110": "2026-12-22",
+    "111": "2026-12-22",
+    "112": "2026-12-22",
+    "113": "2026-12-22",
+    "488": "2027-01-02",
+    "489": "2027-01-02"
+  },
+  "orphan_counts": {
+    "booking_venue": 0,
+    "booking_user": 0,
+    "feature_venue": 0,
+    "seat_venue": 0,
+    "rule_venue": 0,
+    "knowledge_document": 0,
+    "plan_user": 0,
+    "focus_user": 0,
+    "focus_room": 0,
+    "member_room": 0,
+    "notification_user": 0,
+    "waitlist_user": 0,
+    "waitlist_venue": 0
+  },
+  "images": [
+    {
+      "path": "/pic/campus/library.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/postgraduate.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/sports-v3/sport-badminton.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/sports-v3/sport-basketball.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/sports-v3/sport-football.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/sports-v3/sport-shuttlecock.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/sports-v3/sport-volleyball.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/teaching.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/art.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/business.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/computer.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/craft.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/dance.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/film.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/gym.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/health.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/ice-art.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/language.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/lecture.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/materials.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/physics.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/practice.jpg",
+      "ok": true
+    },
+    {
+      "path": "/pic/campus/venues-v1/rehabilitation.jpg",
+      "ok": true
+    }
+  ],
+  "settings": [
+    {
+      "key": "SETUP_CONTENT_ABOUT",
+      "chars": 302
+    },
+    {
+      "key": "SETUP_YS",
+      "chars": 430
+    }
+  ],
+  "knowledge": [
+    {
+      "id": 1,
+      "chars": 205,
+      "title": "TurboRoom 预约与签到规则",
+      "chunks": 1
+    },
+    {
+      "id": 2,
+      "chars": 108,
+      "title": "TurboRoom 选座与场地筛选说明",
+      "chunks": 1
+    },
+    {
+      "id": 3,
+      "chars": 100,
+      "title": "TurboRoom 线上自习与每日打卡说明",
+      "chunks": 1
+    },
+    {
+      "id": 4,
+      "chars": 98,
+      "title": "TurboRoom 公告与异常恢复说明",
+      "chunks": 1
+    }
+  ],
+  "published_news": [
+    {
+      "id": 1,
+      "title": "场地预约开放通知",
+      "bodyChars": 526,
+      "richChars": 680
+    },
+    {
+      "id": 2,
+      "title": "预约与取消规则说明",
+      "bodyChars": 549,
+      "richChars": 703
+    },
+    {
+      "id": 3,
+      "title": "文明使用场地提醒",
+      "bodyChars": 493,
+      "richChars": 647
+    }
+  ],
+  "note": "Features and rolling rules are optional. Empty booking, waitlist, notification and personal learning tables do not by themselves indicate missing seed data."
+}

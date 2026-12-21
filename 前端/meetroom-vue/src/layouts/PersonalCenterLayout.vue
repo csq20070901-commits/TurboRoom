@@ -13,7 +13,7 @@
       </nav>
       <section class="center-content" aria-label="个人中心内容">
         <router-view v-slot="{ Component }">
-          <keep-alive include="ProfileView"><component :is="Component" /></keep-alive>
+          <keep-alive include="ProfileView"><component :is="Component" :key="route.name === 'BookingDetail' ? route.fullPath : undefined" /></keep-alive>
         </router-view>
       </section>
     </div>

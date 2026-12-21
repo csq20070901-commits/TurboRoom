@@ -60,12 +60,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api/request'
 import { useUserStore } from '../../stores/user'
 import { useToast } from '../../composables/useToast'
-import { parseJson, getImageUrl, getRichContent, historyAdd } from '../../composables/useHelpers'
+import { parseJson, getImageUrl, venueCover, getRichContent, historyAdd } from '../../composables/useHelpers'
 
 const route = useRoute()
 const router = useRouter()
@@ -74,14 +74,12 @@ const { toast } = useToast()
 
 const data = ref(null)
 const loading = ref(true), loadError = ref('')
+let detailVersion = 0
 const isFav = ref(false)
 const selectedDay = ref(0)
 
 const obj = computed(() => data.value ? parseJson(data.value.meetObj) : {})
-const coverUrl = computed(() => {
-  const raw = Array.isArray(obj.value.cover) ? obj.value.cover[0] : obj.value.cover
-  return getImageUrl(raw)
-})
+const coverUrl = computed(() => venueCover(data.value))
 const tags = computed(() => obj.value.tag || [])
 const richContent = computed(() => data.value ? getRichContent(obj.value.desc) : [])
 const days = computed(() => {
@@ -128,21 +126,26 @@ async function toggleFav() {
 function updateSlots() {}
 
 async function loadDetail() {
+  const version = ++detailVersion, id = route.query.id
+  selectedDay.value = 0; isFav.value = false; data.value = null
   loading.value = true
   loadError.value = ''
   try {
-    data.value = await api('/meet/view', { id: route.query.id })
+    const result = await api('/meet/view', { id })
+    if (version !== detailVersion) return
+    data.value = result
     if (data.value) {
-      historyAdd('meet', route.query.id, data.value.meetTitle)
+      historyAdd('meet', id, data.value.meetTitle)
       if (userStore.cust) {
         try {
-          const r = await api('/fav/is', { oid: route.query.id })
-          isFav.value = r.isFav
+          const r = await api('/fav/is', { oid: id })
+          if (version === detailVersion) isFav.value = r.isFav
         } catch {}
       }
     }
-  } catch (e) { loadError.value = e.message }
-  finally { loading.value = false }
+  } catch (e) { if (version === detailVersion) loadError.value = e.message }
+  finally { if (version === detailVersion) loading.value = false }
 }
 onMounted(loadDetail)
+watch(() => route.query.id, loadDetail)
 </script>

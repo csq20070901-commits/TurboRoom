@@ -33,7 +33,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { parseJson, getImageUrl } from '../composables/useHelpers'
+import { parseJson, getImageUrl, venueCover } from '../composables/useHelpers'
 
 const router = useRouter()
 
@@ -45,6 +45,7 @@ const props = defineProps({
 const title = computed(() => props.item[props.type + 'Title'] || '')
 const category = computed(() => props.item[props.type + 'CateName'] || '')
 const coverUrl = computed(() => {
+  if (props.type === 'meet') return venueCover(props.item)
   const obj = parseJson(props.item[props.type + 'Obj'])
   const raw = Array.isArray(obj.cover) ? obj.cover[0] : obj.cover
   return getImageUrl(raw)

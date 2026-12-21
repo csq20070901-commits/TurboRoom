@@ -28,3 +28,4 @@ public class StudyRoomController extends BaseMyCustController {
     @PostMapping("/study/records") public ApiResult records(@RequestAttribute long userId,@RequestBody Map<String,Object> in){return ApiResult.success(study.records(userId,MapUtil.getInt(in,"page",1),MapUtil.getStr(in,"state",""),MapUtil.getStr(in,"date","")));}
     @PostMapping("/study/stats") public ApiResult stats(@RequestAttribute long userId){return ApiResult.success(study.stats(userId));}
 }
+

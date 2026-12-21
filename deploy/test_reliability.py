@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory(prefix='turboroom-reliability-',dir='C:/Users/P
     def start_app(port):
         log=(work/f'app-{port}.log').open('w',encoding='utf-8');logs.append(log)
         env=dict(os.environ,AI_ENABLED='true',AI_API_KEY='isolated-test-key',AI_BASE_URL='http://127.0.0.1:19991/v1',AI_MODEL='mock-stream')
-        args=['java','-jar',str(test_jar),f'--server.port={port}',f'--spring.datasource.url=jdbc:mysql://127.0.0.1:{PORT}/dev?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai','--spring.datasource.username=root','--spring.datasource.password=','--jwt.secret=isolated-integration-test-secret-32-chars','--booking.scheduler-enabled=false','--logging.level.root=WARN']
+        args=['java','-jar',str(test_jar),f'--server.port={port}',f'--spring.datasource.url=jdbc:mysql://127.0.0.1:{PORT}/dev?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai','--spring.datasource.username=root','--spring.datasource.password=','--booking.scheduler-enabled=false','--logging.level.root=WARN']
         app=subprocess.Popen(args,env=env,stdout=log,stderr=log);apps.append(app)
         for _ in range(180):
             if app.poll() is not None:raise RuntimeError((work/f'app-{port}.log').read_text(encoding='utf-8',errors='replace')[-7000:])
@@ -97,6 +97,50 @@ with tempfile.TemporaryDirectory(prefix='turboroom-reliability-',dir='C:/Users/P
         start_app(18891);start_app(18892)
         assert sql("USE dev; SELECT COUNT(*) FROM flyway_schema_history WHERE success=1 AND version IN ('2','3','4','5','6','7','8','9','10','11','12','13','14');")=='13'
         passed('Flyway migrates existing data and second instance starts without repeated DDL')
+        assert sql("USE dev; SELECT COUNT(*) FROM (SELECT TRIM(MEET_TITLE) t FROM meetroom_meet WHERE MEET_STATUS=1 GROUP BY TRIM(MEET_TITLE) HAVING COUNT(*)>1) d;")=='0'
+        assert int(sql("USE dev; SELECT COUNT(*) FROM meetroom_meet WHERE MEET_STATUS=1 AND MEET_CATE_NAME IN ('图书馆','考研自习室');"))>=2
+        for category in ['教学楼','实验室','院系楼','其他','图书馆','考研自习室']:
+            assert int(ok('/meet/list',{'roomType':category,'isTotal':True,'page':1,'size':10})['total'])>0,category
+        passed('Catalog has no active duplicates, missing demo categories filled, six category filters return venues')
+        assert sql("USE dev; SELECT COUNT(*) FROM meetroom_meet WHERE MEET_STATUS=1 AND (JSON_EXTRACT(MEET_OBJ,'$.desc') IS NULL OR JSON_LENGTH(JSON_EXTRACT(MEET_OBJ,'$.desc'))=0);")=='0'
+        assert sql("USE dev; SELECT COUNT(*) FROM meetroom_venue_feature WHERE location LIKE '演示空间%';")=='2'
+        assert sql('USE dev; SELECT COUNT(*) FROM meetroom_seat;')=='80'
+        assert sql('USE dev; SELECT COUNT(*) FROM meetroom_open_rule WHERE enabled=TRUE;')=='2'
+        assert sql("USE dev; SELECT COUNT(*) FROM meetroom_knowledge k WHERE enabled=TRUE AND NOT EXISTS(SELECT 1 FROM meetroom_knowledge_chunk c WHERE c.document_id=k.id);")=='0'
+        seed_tables=['meetroom_meet','meetroom_venue_feature','meetroom_seat','meetroom_open_rule','meetroom_setup','meetroom_knowledge','meetroom_knowledge_chunk']
+        before_seed={t:sql('USE dev; SELECT * FROM '+t+' ORDER BY 1;') for t in seed_tables}
+        sql('USE dev; '+(ROOT/'后端/studyroom-reservation/meetroom-server/src/main/resources/db/migration/V21__complete_demo_display_data.sql').read_text(encoding='utf-8'))
+        assert before_seed=={t:sql('USE dev; SELECT * FROM '+t+' ORDER BY 1;') for t in seed_tables},'Seed replay changed existing data'
+        passed('Display descriptions, demo seats/features/rules, knowledge chunks and seed replay preserve existing data')
+        cover_manifest=json.loads((ROOT/'deploy/场地封面核对清单.json').read_text(encoding='utf-8'))
+        assert len(cover_manifest['replacements'])==27
+        for row in cover_manifest['replacements']:
+            title=row['title'].replace("'","''")
+            actual=sql("USE dev; SELECT JSON_UNQUOTE(JSON_EXTRACT(MEET_OBJ,'$.cover')) FROM meetroom_meet WHERE MEET_STATUS=1 AND MEET_TITLE='"+title+"';")
+            assert actual==row['cover'],row['title']
+        cover_snapshot=sql('USE dev; SELECT MEET_ID,MEET_OBJ FROM meetroom_meet ORDER BY MEET_ID;')
+        cover_migration=(ROOT/'后端/studyroom-reservation/meetroom-server/src/main/resources/db/migration/V23__specific_venue_covers.sql').read_text(encoding='utf-8')
+        sql('USE dev; '+cover_migration)
+        assert cover_snapshot==sql('USE dev; SELECT MEET_ID,MEET_OBJ FROM meetroom_meet ORDER BY MEET_ID;')
+        sql("USE dev; UPDATE meetroom_meet SET MEET_OBJ=JSON_SET(MEET_OBJ,'$.cover','/pic/custom-test-cover.jpg') WHERE MEET_STATUS=1 AND MEET_TITLE='文观楼 101 健身房';")
+        sql('USE dev; '+cover_migration)
+        assert sql("USE dev; SELECT JSON_UNQUOTE(JSON_EXTRACT(MEET_OBJ,'$.cover')) FROM meetroom_meet WHERE MEET_STATUS=1 AND MEET_TITLE='文观楼 101 健身房';")=='/pic/custom-test-cover.jpg'
+        sql("USE dev; UPDATE meetroom_meet SET MEET_OBJ=JSON_SET(MEET_OBJ,'$.cover','/pic/campus/venues-v1/gym.jpg') WHERE MEET_STATUS=1 AND MEET_TITLE='文观楼 101 健身房';")
+        passed('27 specific venue covers match their use, replay is stable and custom uploaded covers are preserved')
+
+
+        news=ok('/news/list',{'page':1,'size':10,'isTotal':True})['list']
+        for item in news:
+            detail=ok('/news/view',{'id':item['newsId']})
+            assert detail and detail['newsTitle']==item['newsTitle']
+        passed('Published news list entries have readable details after schema migration')
+        sql('USE dev; UPDATE meetroom_news SET NEWS_STATUS=0,NEWS_VOUCH=1 WHERE NEWS_ID=1;')
+        assert all(int(x['newsId'])!=1 for x in ok('/home/list')['newsList'])
+        sql('USE dev; UPDATE meetroom_news SET NEWS_STATUS=1 WHERE NEWS_ID=1;')
+        passed('Home recommendations exclude stopped notices')
+
+
+
         creds={'name':'admin','password':'123456'}
         assert post('/admin/login',creds,role='admin')['code']!=200
         c=challenge()

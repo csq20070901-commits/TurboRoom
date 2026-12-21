@@ -123,3 +123,20 @@ export function exportDownload(url) {
   a.target = '_blank'
   a.click()
 }
+
+// Legacy seed categories and current navigation share one cover policy.
+export function venueCover(item) {
+  const name = item?.meetCateName || ''
+  const obj = parseJson(item?.meetObj)
+  const raw = Array.isArray(obj.cover) ? obj.cover[0] : obj.cover
+  const url = getImageUrl(raw)
+  const specific = url?.match(/^\/pic\/campus\/venues-v1\/([a-z-]+)\.jpg$/)
+  if (specific) return `/images/campus/venues-v1/${specific[1]}.jpg`
+  const sport = url?.match(/^\/pic\/sport-(badminton|basketball|football|volleyball|shuttlecock)\.png$/)
+  if (sport) return `/images/campus/sports-v3/sport-${sport[1]}.jpg`
+  if (url && !/^\/pic\/(?:cat-|teach-|meet-|lib-|lab-|dept-|ky-|other-)/.test(url)) return url
+  const key = /图书/.test(name) ? 'library' : /考研|自习/.test(name) ? 'postgraduate'
+    : /实验|机房|语音|计算机/.test(name) ? 'lab' : /院系|艺术|研讨/.test(name) ? 'department'
+    : /教学|普通教室|阶梯/.test(name) ? 'teaching' : 'more'
+  return `/images/campus/${key}.jpg`
+}

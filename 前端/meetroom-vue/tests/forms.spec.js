@@ -211,3 +211,49 @@ for (const scenario of [
     expect(await page.evaluate(role => sessionStorage.getItem('turboroom.' + (role === 'cust' ? 'admin' : 'cust')), scenario.remove)).not.toBeNull()
   })
 }
+
+
+for (const type of ['meet','news']) {
+ test(`${type} 编辑保留站内封面路径可通过正常表单提交`,async({page})=>{
+  const obj={cover:['/pic/campus/venues-v1/gym.jpg'],time:[{title:'08:00-10:00'}],desc:type==='meet'?[{type:'text',val:'场地使用说明'}]:'公告简介',content:[{type:'text',val:'公告正文'}]}
+  let saved
+  await page.route(`**/meetroom/admin/${type}/detail`,r=>r.fulfill(ok({[type+'Title']:'原有记录名称',[type+'CateId']:1,[type+'Obj']:obj,meetMaxCnt:20})))
+  await page.route(`**/meetroom/admin/${type}/edit`,r=>{saved=r.request().postDataJSON();return r.fulfill(ok())})
+  await page.goto(`/#/admin/edit?type=${type}&id=12`)
+  await expect(page.getByRole('textbox',{name:'封面图片地址',exact:true})).toHaveValue(obj.cover[0])
+  await page.locator('.panel.form form input').first().fill('修改后的记录名称')
+  await page.getByRole('button',{name:'保存',exact:true}).click()
+  await expect.poll(()=>saved?.title).toBe('修改后的记录名称')
+  expect(JSON.parse(saved.obj).cover).toEqual(obj.cover)
+ })
+}
+
+test('座位设置加载失败可重试，保存成功有反馈，非法封锁编号不提交',async({page})=>{
+ let fail=true,saved
+ await page.route('**/meetroom/admin/meet/detail',r=>r.fulfill(ok({meetTitle:'测试场地',meetDays:'[]'})))
+ await page.route('**/meetroom/admin/meet/open-rule',r=>r.fulfill(ok({})))
+ await page.route('**/meetroom/admin/meet/seats',r=>fail?r.abort():r.fulfill(ok({enabled:true,seats:[{number:1,enabled:true},{number:2,enabled:true}]})))
+ await page.route('**/meetroom/admin/meet/seats/save',r=>{saved=r.request().postDataJSON();return r.fulfill(ok())})
+ await page.goto('/#/admin/days?id=1')
+ await expect(page.getByRole('button',{name:'保存座位设置',exact:true})).toBeDisabled()
+ fail=false;await page.getByRole('button',{name:'重新加载座位设置',exact:true}).click()
+ await page.getByLabel('维护封锁座位编号（用逗号分隔）').fill('1.5')
+ await page.getByRole('button',{name:'保存座位设置',exact:true}).click()
+ await expect(page.getByRole('alert')).toContainText('封锁编号须为范围内的整数')
+ expect(saved).toBeUndefined()
+ await page.getByLabel('维护封锁座位编号（用逗号分隔）').fill('2,2')
+ await page.getByRole('button',{name:'保存座位设置',exact:true}).click()
+ await expect(page.getByText('座位设置已保存',{exact:true})).toBeVisible()
+ expect(saved.blocked).toEqual([2])
+})
+
+test('首页公告请求失败显示重试，成功后恢复真实公告',async({page})=>{
+ let fail=true
+ await page.route('**/meetroom/home/list',r=>r.fulfill(ok({meetList:[]})))
+ await page.route('**/meetroom/news/list',r=>fail?r.abort():r.fulfill(ok({list:[{newsId:1,newsTitle:'恢复后的校园公告',newsObj:{desc:'公告摘要'}}]})))
+ await page.goto('/#/home')
+ await expect(page.getByRole('button',{name:'重新加载首页公告',exact:true})).toBeVisible()
+ await expect(page.getByText('暂无公告',{exact:true})).toHaveCount(0)
+ fail=false;await page.getByRole('button',{name:'重新加载首页公告',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'恢复后的校园公告',exact:true})).toBeVisible()
+})

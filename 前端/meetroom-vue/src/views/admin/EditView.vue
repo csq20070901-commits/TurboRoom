@@ -37,8 +37,8 @@
         <template v-if="type !== 'mgr'">
           <div class="field">
             <label>封面图片地址</label>
-            <input type="url" v-model="form.cover">
-            <small>填写已有图片网址，或使用下方图片上传。</small>
+            <input type="text" v-model.trim="form.cover" aria-label="封面图片地址" placeholder="/pic/图片路径 或 https://图片网址">
+            <small>支持站内图片路径或完整的 HTTP/HTTPS 网址，也可使用下方图片上传。</small>
           </div>
           <div class="field">
             <label>上传封面</label>
@@ -238,6 +238,8 @@ async function handleSave() {
       if (file) url = await uploadFile(file)
       if (request !== version) return
       if (!url) throw new Error('请填写封面地址或上传图片')
+      url = url.trim()
+      if (!/^\/(?![\/])[^\s\\]*$/.test(url) && !/^https?:\/\/[^\s]+$/i.test(url)) throw new Error('封面地址须为站内路径或 HTTP/HTTPS 网址')
 
       const previous = recordId ? await api(`/admin/${recordType}/detail`, { id: recordId }) : null
       if (request !== version) return

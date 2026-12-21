@@ -29,14 +29,7 @@
         :class="{ active: !filters.roomType }"
         @click="selectCategory('')"
       >
-        <span class="cate-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 3h7v7H3z" />
-            <path d="M14 3h7v7h-7z" />
-            <path d="M3 14h7v7H3z" />
-            <path d="M14 14h7v7h-7z" />
-          </svg>
-        </span>
+        <span class="cate-icon image-icon"><img src="/images/campus/all.jpg" alt="" /></span>
         <span class="cate-label">全部场地</span>
         <span class="cate-sub">ALL SPACES</span>
       </button>
@@ -48,11 +41,7 @@
         :class="{ active: filters.roomType === c.name }"
         @click="selectCategory(c.name)"
       >
-        <span class="cate-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path v-for="d in c.paths" :key="d" :d="d" />
-          </svg>
-        </span>
+        <span class="cate-icon image-icon"><img :src="`/images/campus/${c.file}.jpg`" alt="" /></span>
         <span class="cate-label">{{ c.name }}</span>
         <span class="cate-sub">{{ c.en }}</span>
       </button>
@@ -60,7 +49,7 @@
 
     <form class="toolbar" @submit.prevent="handleSearch">
       <input v-model="filters.search" aria-label="搜索名称或关键词" placeholder="搜索名称或关键词">
-      <select v-model="filters.building" aria-label="教学楼">
+      <select v-model="filters.building" aria-label="教学楼" :disabled="buildingsLoading">
         <option value="">全部楼宇</option>
         <option v-for="b in buildings" :key="b" :value="b">{{ b }}</option>
       </select>
@@ -68,15 +57,15 @@
         <option value="">全部分类</option>
         <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
       </select>
-      <input v-model="filters.day" type="date" aria-label="开放日期">
+      <input v-model="filters.day" type="date" :min="today" aria-label="开放日期">
       <SpecularButton
         size="md"
         :radius="10"
         tint="#1a7a6b"
-        :tintOpacity="0.2"
+        :tintOpacity="0.92"
         textColor="#ffffff"
-        lineColor="#ffffff"
-        baseColor="#1a7a6b"
+        lineColor="#d8fff5"
+        baseColor="#146b5d"
         :intensity="0.9"
         :idleIntensity="0.4"
         type="submit"
@@ -87,9 +76,9 @@
         size="md"
         :radius="10"
         tint="#6b7280"
-        :tintOpacity="0.1"
-        textColor="#374151"
-        lineColor="#6b7280"
+        :tintOpacity="0.72"
+        textColor="#243b37"
+        lineColor="#ffffff"
         baseColor="#6b7280"
         :intensity="0.7"
         :idleIntensity="0.3"
@@ -99,6 +88,7 @@
       </SpecularButton>
     </form>
 
+    <p v-if="buildingsError" class="notice error" role="alert">楼宇选项加载失败。<button type="button" @click="loadBuildings">重新加载楼宇</button></p>
     <AppSkeleton v-if="loading" />
     <section v-else-if="error" class="panel" role="alert">
       <h2>场地加载失败</h2>
@@ -110,7 +100,7 @@
       <div class="grid">
         <AppCard v-for="item in list" :key="item.meetId" :item="item" type="meet" />
       </div>
-      <div v-if="!list.length" class="empty">暂无开放场地，请稍后再来。</div>
+      <div v-if="!list.length" class="empty"><p>没有符合当前筛选条件的场地，请调整楼宇、分类或开放日期。</p><button @click="router.push('/meets')">清空筛选</button></div>
       <AppPagination
         v-if="total > 0"
         :total="total"
@@ -126,18 +116,22 @@
 import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api/request'
-import { categories, buildings } from '../../composables/useHelpers'
+import { categories, buildings as buildingCandidates } from '../../composables/useHelpers'
 import AppCard from '../../components/AppCard.vue'
 import AppPagination from '../../components/AppPagination.vue'
 import AppSkeleton from '../../components/AppSkeleton.vue'
 import TextLoop from '../../components/TextLoop.vue'
 
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 const route = useRoute()
 const router = useRouter()
 
 const loading = ref(true)
 const error = ref('')
 let loadVersion = 0
+const buildings = ref([])
+const buildingsLoading = ref(true)
+const buildingsError = ref(false)
 const list = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -151,13 +145,35 @@ const filters = ref({
 })
 
 const categoryItems = [
-  { name: '图书馆', en: 'LIBRARY', paths: ['M12 6.5C10.6 5.2 8.6 4.5 6.5 4.5v15c2.1 0 4.1.7 5.5 2 1.4-1.3 3.4-2 5.5-2v-15c-2.1 0-4.1.7-5.5 2Z', 'M12 6.5v15'] },
-  { name: '教学楼', en: 'TEACHING', paths: ['M4 21V5l8-3v19', 'M12 21V8l8 3v10', 'M8 10h.01', 'M8 14h.01', 'M8 18h.01', 'M16 14h.01', 'M16 18h.01'] },
-  { name: '实验室', en: 'LAB', paths: ['M9 3h6', 'M10 3v5.5L4.5 17a3.5 3.5 0 0 0 3 5.5h9a3.5 3.5 0 0 0 3-5.5L14 8.5V3', 'M7.5 15h9'] },
-  { name: '院系楼', en: 'DEPARTMENT', paths: ['M12 3 2 8h20L12 3Z', 'M5 10v8', 'M9.5 10v8', 'M14.5 10v8', 'M19 10v8', 'M3 21h18', 'M7 21v-3', 'M17 21v-3'] },
-  { name: '考研自习室', en: 'POSTGRAD', paths: ['M22 9 12 4 2 9l10 5 10-5Z', 'M6 11.5V17c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5', 'M22 9v5'] },
-  { name: '其他', en: 'MORE', paths: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'] }
+  { name: '图书馆', file: 'library', en: 'LIBRARY', paths: ['M12 6.5C10.6 5.2 8.6 4.5 6.5 4.5v15c2.1 0 4.1.7 5.5 2 1.4-1.3 3.4-2 5.5-2v-15c-2.1 0-4.1.7-5.5 2Z', 'M12 6.5v15'] },
+  { name: '教学楼', file: 'teaching', en: 'TEACHING', paths: ['M4 21V5l8-3v19', 'M12 21V8l8 3v10', 'M8 10h.01', 'M8 14h.01', 'M8 18h.01', 'M16 14h.01', 'M16 18h.01'] },
+  { name: '实验室', file: 'lab', en: 'LAB', paths: ['M9 3h6', 'M10 3v5.5L4.5 17a3.5 3.5 0 0 0 3 5.5h9a3.5 3.5 0 0 0 3-5.5L14 8.5V3', 'M7.5 15h9'] },
+  { name: '院系楼', file: 'department', en: 'DEPARTMENT', paths: ['M12 3 2 8h20L12 3Z', 'M5 10v8', 'M9.5 10v8', 'M14.5 10v8', 'M19 10v8', 'M3 21h18', 'M7 21v-3', 'M17 21v-3'] },
+  { name: '考研自习室', file: 'postgraduate', en: 'POSTGRAD', paths: ['M22 9 12 4 2 9l10 5 10-5Z', 'M6 11.5V17c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5', 'M22 9v5'] },
+  { name: '其他', file: 'more', en: 'MORE', paths: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'] }
 ]
+
+async function loadBuildings() {
+  if (buildingsLoading.value && buildings.value.length) return
+  buildingsLoading.value = true
+  buildingsError.value = false
+  try {
+    const titles = []
+    let currentPage = 1
+    let count = 0
+    let expected = Infinity
+    while (count < expected) {
+      const result = await api('/meet/list', { page: currentPage++, size: 100, isTotal: true })
+      const items = result.list || []
+      if (!items.length) break
+      titles.push(...items.map(item => item.meetTitle || ''))
+      count += items.length
+      expected = Number(result.total) || count
+    }
+    buildings.value = buildingCandidates.filter(building => titles.some(title => title.includes(building)))
+  } catch { buildingsError.value = true }
+  finally { buildingsLoading.value = false }
+}
 
 function readQuery() {
   const q = route.query
@@ -199,7 +215,7 @@ function handlePage(p, s) {
   router.push({ path: '/meets', query: { ...filters.value, page: p, size: s } })
 }
 
-onMounted(() => { readQuery(); loadData() })
+onMounted(() => { readQuery(); loadData(); loadBuildings() })
 watch(() => route.query, () => { readQuery(); loadData() })
 </script>
 
@@ -241,8 +257,10 @@ watch(() => route.query, () => { readQuery(); loadData() })
 .cate-icon {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
   border-radius: 13px;
   background: rgba(26, 122, 107, .09);
   transition: background .2s ease;
@@ -252,10 +270,7 @@ watch(() => route.query, () => { readQuery(); loadData() })
   background: rgba(255, 255, 255, .16);
 }
 
-.cate-icon svg {
-  width: 22px;
-  height: 22px;
-}
+.cate-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .cate-label {
   font-size: 14.5px;
@@ -273,4 +288,5 @@ watch(() => route.query, () => { readQuery(); loadData() })
 .cate-tile.active .cate-sub {
   opacity: .75;
 }
+
 </style>

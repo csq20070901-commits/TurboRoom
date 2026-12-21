@@ -23,6 +23,7 @@
       <p class="muted">支持 USB 扫码枪输入。粘贴二维码内容也可完成核销。</p>
     </div>
 
+    <section v-if="error" class="notice" role="alert">{{ error }} <button @click="loadData">重新加载预约</button></section>
     <div class="table-wrap">
       <table>
         <thead><tr><th>预约号</th><th>订单状态</th><th>用户名</th><th>手机号</th><th>场地</th><th>预约时间</th><th>操作</th></tr></thead>
@@ -43,7 +44,8 @@
           </tr>
         </tbody>
       </table>
-      <div v-if="!list.length" class="empty">暂无记录</div>
+      <div v-if="loading" class="empty">正在加载预约…</div>
+      <div v-else-if="!error && !list.length" class="empty">暂无记录</div>
     </div>
 
     <AppPagination v-if="total > 0" :total="total" :page="page" :size="size" @navigate="handlePage" />
@@ -75,7 +77,9 @@ const route = useRoute()
 const router = useRouter()
 const { toast } = useToast()
 
-const id = route.query.id
+let id = route.query.id
+const loading = ref(true), error = ref('')
+let version = 0
 const venueTitle = ref('')
 const list = ref([])
 const total = ref(0)
@@ -95,21 +99,26 @@ function getJoinValue(record, mark) {
 }
 
 async function loadVenue() {
+  const venueId = id
   try {
-    const r = await api('/admin/meet/detail', { id })
-    venueTitle.value = r?.meetTitle || ''
-  } catch {}
+    const r = await api('/admin/meet/detail', { id: venueId })
+    if (String(route.query.id) === String(venueId)) venueTitle.value = r?.meetTitle || ''
+  } catch (e) { toast(e.message) }
 }
 
 async function loadData() {
+  const current = ++version
+  loading.value = true; error.value = ''; list.value = []
   try {
     const params = { page: page.value, size: size.value, isTotal: true, meetId: id }
     if (search.value) params.search = search.value
     if (check.value !== '') { params.sortType = 'check'; params.sortVal = check.value }
     const r = await api('/admin/meet/join/list', params)
+    if (current !== version) return
     list.value = r.list || []
     total.value = Number(r.total) || 0
-  } catch { list.value = []; total.value = 0 }
+  } catch (e) { if (current === version) error.value = e.message }
+  finally { if (current === version) loading.value = false }
 }
 
 async function handleScan() {
@@ -156,12 +165,14 @@ function handlePage(p, s) {
   router.push({ path: '/admin/joins', query: { id, page: p, size: s, search: search.value, check: check.value } })
 }
 
-onMounted(() => { loadVenue(); loadData() })
 watch(() => route.query, () => {
+  if (String(id) !== String(route.query.id)) { venueTitle.value = ''; scanCode.value = '' }
+  id = route.query.id
+  loadVenue()
   page.value = Number(route.query.page) || 1
   size.value = Number(route.query.size) || 12
   search.value = route.query.search || ''
   check.value = route.query.check || ''
   loadData()
-})
+}, { immediate: true })
 </script>
