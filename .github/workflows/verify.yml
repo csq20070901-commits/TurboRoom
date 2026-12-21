@@ -21,6 +21,7 @@ jobs:
     env:
       CI: true
       PLAYWRIGHT_BROWSERS_PATH: 0
+      PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: 120000
     defaults:
       run:
         working-directory: 前端/meetroom-vue
@@ -32,7 +33,15 @@ jobs:
           cache: npm
           cache-dependency-path: 前端/meetroom-vue/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "Playwright install attempt $attempt failed; retrying..."
+            sleep 10
+          done
+          exit 1
       - run: npm run test:ai
         env:
           PLAYWRIGHT_CHANNEL: chromium
