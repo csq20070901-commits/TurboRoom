@@ -3,6 +3,7 @@ on: [push, pull_request]
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: 后端/studyroom-reservation
@@ -16,6 +17,10 @@ jobs:
       - run: mvn -B verify
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: true
+      PLAYWRIGHT_BROWSERS_PATH: 0
     defaults:
       run:
         working-directory: 前端/meetroom-vue
