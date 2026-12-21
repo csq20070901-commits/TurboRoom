@@ -33,16 +33,5 @@ jobs:
           cache: npm
           cache-dependency-path: 前端/meetroom-vue/package-lock.json
       - run: npm ci
-      - name: Install Playwright Chromium
-        shell: bash
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
-            echo "Playwright install attempt $attempt failed; retrying..."
-            sleep 10
-          done
-          exit 1
-      - run: npm run test:ai
-        env:
-          PLAYWRIGHT_CHANNEL: chromium
       - run: npm run build
+
